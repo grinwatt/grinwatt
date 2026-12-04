@@ -4,7 +4,7 @@
   'use strict';
   var mem = {
     ro_ftp: 280,
-    ro_prefs: { layout: 'bar', size: 'm', voice: false, autohide: false, video: 'off', water: 0, alerts: 'off', metricsV: 2 }
+    ro_prefs: { layout: 'bar', size: 'm', voice: false, autohide: true, video: 'off', water: 0, alerts: 'off', metricsV: 2 }
   };
   function pick(keys) {
     var out = {};

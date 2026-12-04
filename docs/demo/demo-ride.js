@@ -63,6 +63,21 @@
       I.onHeartRate(heart(hr + Math.sin(t / 9)));
     }, 250);
     I.render();
+
+    // Como si alguien moviera el ratón de vez en cuando: el panel se abre entero unos segundos
+    // y, a los 4 s sin tocarlo, vuelve a quedarse en una línea para que se vea el vídeo.
+    function wiggle() { document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true })); }
+    var cycle = 30000, open = 4000;
+    function showFull() {
+      wiggle();
+      var start = Date.now();
+      var keep = setInterval(function () {
+        if (Date.now() - start >= open) { clearInterval(keep); return; }
+        wiggle();
+      }, 1000);
+    }
+    showFull();
+    setInterval(showFull, cycle);
   }
   go();
 })();
