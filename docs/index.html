@@ -82,7 +82,7 @@
   .dl .btn svg { width: 18px; height: 18px; }
   .shot { position: relative; }
   .stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
-  .stage iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1200px; border: 0; transform-origin: 0 0; pointer-events: none; border-radius: 12px; background: #000; }
+  .stage iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1200px; border: 0; transform-origin: 0 0; pointer-events: none; border-radius: 0 0 16px 16px; background: #000; }
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
   .scene .ln { fill: none; stroke: var(--bone); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   .scene .floor { stroke: rgba(246, 245, 240, .22); stroke-width: 1.5; }
@@ -100,6 +100,9 @@
   .scene text { fill: var(--bone); font-family: var(--text); }
   .scene .sc-label { font-size: 17px; letter-spacing: .08em; font-weight: 600; fill: rgba(246, 245, 240, .6); }
   .scene .sc-y { fill: var(--y); }
+  .scene .browser circle { fill: rgba(246, 245, 240, .25); }
+  .scene .browser rect { fill: rgba(246, 245, 240, .08); }
+  .scene .browser text { font-size: 15px; fill: rgba(246, 245, 240, .7); }
   .scene .sc-big { font-family: var(--sans); font-size: 76px; font-weight: 800; font-stretch: 62%; font-variant-numeric: tabular-nums; }
   .scene .sc-u { font-family: var(--text); font-size: 24px; font-weight: 500; font-stretch: 100%; fill: rgba(246, 245, 240, .6); }
   @media (prefers-reduced-motion: reduce) { .scene .sig { animation: none; } }
@@ -244,8 +247,16 @@
           <g class="ln">
             <line x1="40" y1="800" x2="1560" y2="800" class="floor"/>
             <!-- Pantalla -->
-            <rect x="596" y="66" width="968" height="608" rx="10"/>
-            <path d="M1080 674v66M980 740h200"/>
+            <rect x="596" y="66" width="968" height="652" rx="10"/>
+            <path d="M1080 718v42M980 760h200"/>
+            </g>
+          <!-- Barra del navegador: es YouTube -->
+          <g class="browser">
+            <circle cx="624" cy="92" r="6"/><circle cx="646" cy="92" r="6"/><circle cx="668" cy="92" r="6"/>
+            <rect x="700" y="77" width="560" height="30" rx="15"/>
+            <text x="722" y="98">youtube.com/watch?v=aqz-KE-bpKQ</text>
+          </g>
+          <g class="ln">
             <!-- Señal Bluetooth del rodillo a la pantalla -->
             <path id="sc-signal" class="sig" d="M150 596C150 230 380 70 590 150"/>
             </g>
@@ -278,7 +289,7 @@
         </svg>
         <iframe src="demo/" width="1920" height="1200" title="Demostración de GrinWatt encima de un vídeo de YouTube, siguiendo una ruta y marcando vatios" allow="autoplay; encrypted-media" tabindex="-1"></iframe>
       </div>
-      <figcaption class="cap"><span class="label">Fig. 01 — Tú pedaleas; tu rodillo manda los vatios por Bluetooth y GrinWatt los pinta sobre el vídeo (datos de ejemplo)</span><span class="label mute">Vídeo: <a href="https://www.youtube.com/watch?v=2y7ecfsDDTg">ProCyclingClips en YouTube</a></span></figcaption>
+      <figcaption class="cap"><span class="label">Fig. 01 — Tú pedaleas; tu rodillo manda los vatios por Bluetooth y GrinWatt los pinta sobre el vídeo (datos de ejemplo)</span><span class="label mute">Vídeo: <a href="https://www.youtube.com/watch?v=aqz-KE-bpKQ">Big Buck Bunny</a>, © Blender Foundation, CC BY 3.0</span></figcaption>
     </figure>
   </div>
 
@@ -360,7 +371,7 @@
   <script>
     // Cabecera: la demo (1920 × 1200) va dentro de la pantalla del dibujo, y la persona pedalea
     // al ritmo de la cadencia que lleva la demo. La escena mide 1600 × 900 y la pantalla
-    // ocupa 960 de ancho desde x = 600, y = 70.
+    // ocupa 960 de ancho desde x = 600, y = 114, debajo de la barra del navegador.
     (function () {
       var stage = document.getElementById('demo');
       var frame = stage && stage.querySelector('iframe');
@@ -368,7 +379,7 @@
       function fit() {
         var k = stage.clientWidth / 1600;
         frame.style.left = (600 * k) + 'px';
-        frame.style.top = (70 * k) + 'px';
+        frame.style.top = (114 * k) + 'px';
         frame.style.transform = 'scale(' + (960 * k / 1920) + ')';
       }
       fit();

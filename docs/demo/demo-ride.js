@@ -75,7 +75,7 @@
       var t = (Date.now() - t0) / 1000;
       var grade = R.gradeNow || 0;
       var target = 235 + Math.max(-60, Math.min(70, grade * 9));
-      var surge = Math.pow(Math.max(0, Math.sin(t / 19)), 6) * 140;   // ataques de vez en cuando, como en el vídeo
+      var surge = Math.pow(Math.max(0, Math.sin(t / 19)), 6) * 140;   // algún acelerón de vez en cuando
       var power = target + surge + Math.sin(t * 1.7) * 9 + (Math.random() - 0.5) * 14;
       var cadence = 88 - Math.max(0, grade) * 0.9 + Math.sin(t / 7) * 2 + (Math.random() - 0.5) * 2;
       hr += ((132 + power * 0.12) - hr) * 0.01;
