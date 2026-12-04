@@ -47,8 +47,8 @@
   ::selection { background: var(--y); color: var(--ink); }
 
   /* Piezas tipográficas */
-  .display { font-family: var(--sans); font-stretch: 62%; font-weight: 850; text-transform: uppercase; line-height: .84; letter-spacing: -.012em; margin: 0; }
-  .hollow { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
+  .display { font-family: var(--text); font-weight: 600; line-height: .94; letter-spacing: -.045em; margin: 0; }
+  .hollow { color: transparent; -webkit-text-stroke: 1.4px var(--ink); }
   .dark .hollow { -webkit-text-stroke-color: var(--bone); }
   .label { font-size: 11px; line-height: 1.35; letter-spacing: .07em; text-transform: uppercase; font-weight: 500; margin: 0; }
   .label.mute { color: var(--mute); }
@@ -72,7 +72,7 @@
 
   /* Portada */
   .meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; border-top: 1px solid var(--rule-dk); padding-top: 14px; margin-top: 8px; }
-  .hero h1 { font-size: clamp(64px, 12.4vw, 200px); margin-top: clamp(48px, 7vw, 104px); }
+  .hero h1 { font-size: clamp(52px, 9vw, 150px); max-width: 12ch; margin-top: clamp(48px, 7vw, 104px); }
   .hero h1 .y { color: var(--y); }
   .hero .under { display: grid; grid-template-columns: 5fr 4fr 3fr; gap: 24px; align-items: end; margin-top: clamp(32px, 4vw, 56px); padding-bottom: clamp(40px, 5vw, 72px); }
   .hero .lede { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.4; max-width: 30ch; margin: 0; }
@@ -103,7 +103,7 @@
   .scene .browser circle { fill: rgba(246, 245, 240, .25); }
   .scene .browser rect { fill: rgba(246, 245, 240, .08); }
   .scene .browser text { font-size: 15px; fill: rgba(246, 245, 240, .7); }
-  .scene .sc-big { font-family: var(--sans); font-size: 76px; font-weight: 800; font-stretch: 62%; font-variant-numeric: tabular-nums; }
+  .scene .sc-big { font-family: var(--text); font-size: 72px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .scene .sc-u { font-family: var(--text); font-size: 24px; font-weight: 500; font-stretch: 100%; fill: rgba(246, 245, 240, .6); }
   @media (prefers-reduced-motion: reduce) { .scene .sig { animation: none; } }
   .cap { display: flex; justify-content: space-between; gap: 24px; padding-top: 12px; padding-bottom: 14px; }
@@ -112,21 +112,30 @@
   .facts { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--rule); }
   .fact { padding: 28px 24px 32px 0; border-left: 1px solid var(--rule); padding-left: 20px; display: flex; flex-direction: column; gap: 48px; }
   .fact:first-child { border-left: 0; padding-left: 0; }
-  .fact b { font-family: var(--sans); font-stretch: 62%; font-weight: 800; font-size: clamp(56px, 6vw, 96px); line-height: .85; letter-spacing: -.01em; }
+  .fact b { font-family: var(--text); font-weight: 600; font-size: clamp(52px, 5.4vw, 88px); line-height: .9; letter-spacing: -.045em; }
   .fact b small { font-size: .45em; font-weight: 700; margin-left: .08em; }
   .fact p { font-size: 14px; color: var(--mute); margin: 0; max-width: 24ch; }
 
   /* Encabezado de sección */
   .head { display: grid; grid-template-columns: 3fr 9fr; gap: 24px; padding-top: clamp(72px, 9vw, 140px); padding-bottom: clamp(36px, 4vw, 56px); }
-  .head .display { font-size: clamp(52px, 8.4vw, 136px); }
+  .head .display { font-size: clamp(44px, 6.4vw, 104px); }
   .head .label + .label { margin-top: 4px; }
 
   /* Qué hace */
   .feats { border-top: 1px solid var(--ink); }
-  .feat { display: grid; grid-template-columns: 3fr 4fr 5fr; gap: 24px; padding: 22px 0 26px; border-bottom: 1px solid var(--rule); align-items: baseline; }
-  .feat .k { font-family: var(--sans); font-stretch: 62%; font-weight: 800; font-size: 28px; line-height: 1; }
-  .feat h3 { font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: -.015em; line-height: 1.05; margin: 0; }
-  .feat p { margin: 0; color: #3a3935; max-width: 46ch; }
+  .feat { border-bottom: 1px solid var(--rule); }
+  .feat summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 3fr 4fr 5fr; gap: 24px; padding: 22px 0 24px; align-items: baseline; position: relative; }
+  .feat summary::-webkit-details-marker { display: none; }
+  .feat summary::after { content: ""; position: absolute; right: 0; top: 30px; width: 14px; height: 14px; background: linear-gradient(var(--ink), var(--ink)) center / 14px 1.5px no-repeat, linear-gradient(var(--ink), var(--ink)) center / 1.5px 14px no-repeat; transition: transform .2s; }
+  .feat[open] summary::after { transform: rotate(45deg); }
+  .feat summary:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .feat summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+  .feat .k { font-weight: 600; font-size: 15px; letter-spacing: .02em; color: var(--mute); }
+  .feat h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 600; letter-spacing: -.025em; line-height: 1.1; margin: 0; }
+  .feat summary p { margin: 0; color: #3a3935; max-width: 46ch; padding-right: 40px; }
+  .feat ul { margin: 0 0 28px; padding: 0; list-style: none; display: grid; grid-template-columns: 3fr 4fr 5fr; column-gap: 24px; }
+  .feat li { grid-column: 3; padding: 9px 40px 9px 0; border-top: 1px solid var(--rule); font-size: 15px; color: #3a3935; }
+  .feat li b { color: var(--ink); font-weight: 600; }
 
   .plates { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; padding-top: clamp(56px, 7vw, 112px); padding-bottom: clamp(72px, 9vw, 140px); }
   .plates figure { margin: 0; }
@@ -145,7 +154,7 @@
   .install .head .display .y { color: var(--y); }
   .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; border-top: 1px solid var(--bone); }
   .steps li { counter-increment: s; display: grid; grid-template-columns: 3fr 4fr 5fr; gap: 24px; padding: 26px 0 30px; border-bottom: 1px solid var(--rule-dk); align-items: start; }
-  .steps li::before { content: counter(s, decimal-leading-zero); font-family: var(--sans); font-stretch: 62%; font-weight: 800; font-size: clamp(64px, 6.4vw, 104px); line-height: .8; color: var(--y); }
+  .steps li::before { content: counter(s, decimal-leading-zero); font-family: var(--text); font-weight: 600; letter-spacing: -.04em; font-size: clamp(56px, 5.6vw, 92px); line-height: .85; color: var(--y); }
   .steps h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 600; letter-spacing: -.01em; line-height: 1.1; margin: 0; }
   .steps p { margin: 0; color: rgba(246, 245, 240, .72); max-width: 48ch; }
   .steps a { color: var(--y); }
@@ -180,10 +189,10 @@
     .fact:nth-child(3) { border-left: 0; padding-left: 0; }
     .fact:nth-child(n+3) { border-top: 1px solid var(--rule); }
     .head, .faq, .warn { grid-template-columns: 1fr; }
-    .feat, .steps li { grid-template-columns: 1fr 2fr; }
-    .feat p, .steps li > div { grid-column: 2; }
+    .feat summary, .feat ul, .steps li { grid-template-columns: 1fr 2fr; }
+    .feat summary p, .feat li, .steps li > div { grid-column: 2; }
     .steps li { grid-template-columns: 120px 1fr; row-gap: 10px; }
-    .feat { row-gap: 10px; }
+    .feat summary { row-gap: 10px; }
     .foot .cols { grid-template-columns: 1fr 1fr; row-gap: 32px; }
   }
   @media (max-width: 640px) {
@@ -191,14 +200,14 @@
     .top img { height: 44px; }
     .meta { grid-template-columns: 1fr; gap: 6px; }
     .meta .label:nth-child(n+3) { display: none; }
-    .hero h1 { font-size: 19vw; }
+    .hero h1 { font-size: 15vw; }
     .hero .under { grid-template-columns: 1fr; gap: 28px; }
     .dl { justify-self: stretch; text-align: left; }
     .dl .btn { min-width: 0; width: 100%; }
     .cap { flex-direction: column; gap: 6px; }
     .fact { gap: 28px; padding-right: 12px; }
-    .feat { grid-template-columns: 1fr; gap: 10px; }
-    .feat p { grid-column: auto; }
+    .feat summary, .feat ul { grid-template-columns: 1fr; gap: 8px; }
+    .feat summary p, .feat li { grid-column: auto; }
     .steps li { grid-template-columns: 64px 1fr; gap: 16px; }
     .steps li::before { font-size: 52px; }
     code { word-break: break-all; }
@@ -305,14 +314,18 @@
 
     <section id="que-hace" class="row">
       <div class="head">
-        <div><p class="label">Qué hace</p><p class="label mute num">(01 — 04)</p></div>
+        <div><p class="label">Qué hace</p><p class="label mute num">(01 — 08) · Pulsa para ver más</p></div>
         <h2 class="display">Todo encima de <span class="hollow">cualquier vídeo</span></h2>
       </div>
       <div class="feats">
-        <div class="feat"><span class="k num">01</span><h3>Tus datos en directo</h3><p>Vatios, pulso, cadencia, velocidad y zonas, en una barra que se hace pequeña cuando no tocas el ratón.</p></div>
-        <div class="feat"><span class="k num">02</span><h3>Entrenos con ERG</h3><p>Elige un entreno y el rodillo pone la fuerza de cada intervalo. También carga tus entrenos de TrainingPeaks.</p></div>
-        <div class="feat"><span class="k num">03</span><h3>Rutas con pendiente</h3><p>Rutas de Barcelona y Cataluña, circuitos virtuales y caras dibujadas en el mapa. El rodillo sube contigo.</p></div>
-        <div class="feat"><span class="k num">04</span><h3>Directo a Strava</h3><p>Al acabar se guarda tu actividad y una imagen con el resumen, lista para compartir.</p></div>
+        <details class="feat"><summary><span class="k num">01</span><h3>Tus datos en directo</h3><p>Vatios, pulso, cadencia, velocidad y zonas en una barra encima del vídeo.</p></summary><ul><li><b>Potencia</b> media de 3 s, con su zona en color, W/kg y % de tu FTP.</li><li><b>Pulso, cadencia, velocidad, distancia y tiempo</b>, y las medias de la sesión.</li><li><b>Sin ratón, se reduce a una línea</b> para que veas el vídeo; al moverlo vuelve entera.</li><li><b>A tu gusto</b>: tamaño, opacidad, qué datos se ven y dónde se coloca.</li><li><b>Ventana flotante</b> para tener los datos a mano aunque cambies de pestaña.</li></ul></details>
+        <details class="feat"><summary><span class="k num">02</span><h3>Entrenos en modo ERG</h3><p>Eliges un entreno y el rodillo pone la fuerza de cada intervalo.</p></summary><ul><li><b>26 entrenos</b> listos: rodaje, tempo, umbral, VO2 máx. y potencia.</li><li><b>Carga los tuyos</b> en .zwo, .erg o .mrc, también los de TrainingPeaks.</li><li><b>Intensidad ajustable</b> en pasos del 5 % sin parar el entreno.</li><li><b>ERG que te espera</b>: si bajas de 45 rpm suelta la resistencia y la recupera poco a poco.</li><li><b>Avisos</b> con sonido antes de cada cambio de intervalo.</li></ul></details>
+        <details class="feat"><summary><span class="k num">03</span><h3>Rutas con pendiente</h3><p>El rodillo se endurece en las subidas y se suelta en las bajadas.</p></summary><ul><li><b>Rutas reales</b> por Barcelona y Cataluña: el Garraf, Collserola y Montjuïc.</li><li><b>Circuitos virtuales</b> que se repiten sin fin y marcan cada vuelta.</li><li><b>Caras</b>: circuitos que dibujan una cara en el mapa de Strava.</li><li><b>Tu propia ruta</b> desde un archivo .gpx, con el perfil y lo que falta para coronar.</li><li><b>Velocidad realista</b>, calculada con tu potencia, tu peso y la pendiente.</li></ul></details>
+        <details class="feat"><summary><span class="k num">04</span><h3>El vídeo va contigo</h3><p>YouTube se pausa cuando dejas de pedalear.</p></summary><ul><li><b>Pausa automática</b> al parar y vuelve a arrancar al pedalear.</li><li><b>Pausa y velocidad</b>: el vídeo se acelera o frena según lo rápido que vayas.</li></ul></details>
+        <details class="feat"><summary><span class="k num">05</span><h3>Voz y avisos</h3><p>Un entrenador en español que te cuenta lo importante.</p></summary><ul><li><b>Voz</b> que anuncia intervalos, vueltas y lo que queda de subida.</li><li><b>Recordatorio de agua</b> cada 15 o 20 minutos, o cada 250 kJ.</li><li><b>Atajos de teclado</b> para pausar, marcar vuelta, saltar intervalo o cambiar la intensidad.</li></ul></details>
+        <details class="feat"><summary><span class="k num">06</span><h3>Resumen al terminar</h3><p>Tus números de la sesión, con tus récords marcados.</p></summary><ul><li><b>Potencia media y normalizada</b>, TSS e IF.</li><li><b>Tiempo en cada zona</b> de potencia y de pulso.</li><li><b>Mejores potencias</b> de 5 s, 1 min, 5 min y 20 min, con aviso de récord.</li><li><b>Imagen del resumen</b> lista para compartir.</li></ul></details>
+        <details class="feat"><summary><span class="k num">07</span><h3>Strava y Garmin</h3><p>Tu actividad sale de GrinWatt como un archivo .fit normal.</p></summary><ul><li><b>Subida directa a Strava</b> al guardar, o a mano con el .fit.</li><li><b>Garmin Connect</b>, que también la lleva a TrainingPeaks si los tienes vinculados (en pruebas).</li><li><b>Con la ruta dibujada</b> en el mapa cuando entrenas en una ruta.</li></ul></details>
+        <details class="feat"><summary><span class="k num">08</span><h3>Historial y forma</h3><p>Tus sesiones guardadas en el ordenador.</p></summary><ul><li><b>Carga semanal</b> y gráfica de forma a partir de tus sesiones.</li><li><b>Récords</b> que se van actualizando sesión a sesión.</li><li><b>Nada sale del ordenador</b> salvo lo que subas a Strava o a Garmin.</li></ul></details>
       </div>
 
       <div class="plates">
