@@ -31,8 +31,28 @@
     return Math.max(0, at - 15) * 10;
   }
 
+  // Si el navegador no admite hojas de estilo construidas (Safari antiguo), el panel saldría
+  // sin estilos, como un bloque blanco: se le ponen con una etiqueta <style> o se esconde.
+  async function ensureStyles() {
+    var host = document.querySelector('grin-watt');
+    var root = host && host.shadowRoot;
+    if (!root) return;
+    if (root.adoptedStyleSheets && root.adoptedStyleSheets.length) return;
+    try {
+      var css = await (await fetch('overlay.css')).text();
+      var tag = document.createElement('style');
+      tag.textContent = css;
+      root.prepend(tag);
+    } catch (e) {
+      host.style.display = 'none';
+    }
+  }
+
   async function go() {
     await new Promise(function (r) { setTimeout(r, 400); });
+    await ensureStyles();
+    var shown = document.querySelector('grin-watt');
+    if (shown) shown.classList.add('ready');
     var route = (globalThis.RO_ROUTES || []).find(function (r) { return r.id === 'bcn-volta-collserola-real'; }) || (globalThis.RO_ROUTES || [])[0];
     if (!route) return;
     I.usePresetRoute(route);
