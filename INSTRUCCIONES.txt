@@ -1,0 +1,119 @@
+GRINWATT · versión 0.20.2
+=========================
+
+Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava.
+Encima del vídeo verás tus vatios, tu pulso, tu velocidad y el tiempo.
+
+
+QUÉ NECESITAS
+-------------
+
+- Un ordenador con Bluetooth.
+- Google Chrome (no sirve otro navegador).
+- Un rodillo inteligente con Bluetooth (por ejemplo, un Wahoo KICKR).
+- Si quieres ver tu pulso: una banda de pulso con Bluetooth.
+
+
+1. INSTALAR (solo la primera vez)
+---------------------------------
+
+1. Descomprime el archivo .zip. Saldrá una carpeta llamada «rodillo-overlay».
+2. Guarda esa carpeta en un sitio donde no la vayas a borrar, por ejemplo en
+   Documentos. No le cambies el nombre.
+3. Abre Chrome, escribe chrome://extensions arriba, donde van las webs,
+   y pulsa Intro.
+4. Arriba a la derecha, enciende «Modo de desarrollador».
+5. Pulsa «Cargar descomprimida» y elige la carpeta «rodillo-overlay».
+6. Listo: aparece «GrinWatt» en la lista.
+
+
+2. CONECTAR EL RODILLO Y EL PULSO
+---------------------------------
+
+1. Cierra Zwift, la app de Wahoo o cualquier otra app que use el rodillo.
+2. Abre YouTube y pon un vídeo. Arriba verás la barra de GrinWatt.
+3. Pulsa el icono de la bici, elige tu rodillo y pulsa «Vincular».
+4. Pulsa el icono del corazón y haz lo mismo con la banda de pulso.
+5. Si el ordenador te pide permiso de Bluetooth para Chrome, acéptalo.
+
+Cuando se conectan, sus iconos desaparecen. Los próximos días se conectan
+solos.
+
+
+3. TUS DATOS (solo la primera vez)
+----------------------------------
+
+Pulsa el botón de ajustes (el último de la barra, a la derecha) y, en «Sesión», escribe tu FTP
+y tu peso. Si no sabes tu FTP, prueba con 200.
+
+
+4. ELEGIR UN ENTRENO O UNA RUTA (si quieres)
+--------------------------------------------
+
+- Botón de los escalones = entrenos. Elige uno y el rodillo pondrá solo
+  la fuerza de cada parte.
+- Botón del camino = rutas. Elige una y el rodillo se endurecerá en las
+  subidas. En «Caras» hay circuitos que dibujan una cara en el mapa; la
+  sonriente es la más fácil y la triste, la más dura.
+- También puedes arrastrar a YouTube un archivo .gpx (ruta) o .zwo (entreno).
+
+Cuando hay algo cargado, el punto del botón se pone verde.
+
+
+5. ENTRENAR
+-----------
+
+1. Pulsa «Grabar» y a pedalear.
+2. Si no tocas el ratón, la barra se hace pequeña para dejarte ver el vídeo.
+   Mueve el ratón y vuelve a salir entera.
+3. Al terminar, pulsa «Finalizar» y después «Guardar actividad».
+
+Se guardan dos cosas en tu carpeta de Descargas:
+- El archivo de la actividad (.fit), para Strava o Garmin.
+- Una imagen amarilla con tu resumen, para compartir.
+
+La primera vez Chrome puede preguntar si YouTube puede descargar varios
+archivos: pulsa «Permitir».
+
+
+6. STRAVA (si quieres)
+----------------------
+
+Lo fácil: entra en strava.com/upload/select y sube el archivo .fit que está
+en Descargas.
+
+Si quieres que se suba solo, hay que hacerlo una vez:
+1. En GrinWatt, abre los ajustes › «Cuentas» y copia la dirección que pone
+   en Strava (termina en «chromiumapp.org»).
+2. Entra en strava.com/settings/api y crea una aplicación. Nombre: GrinWatt.
+   Web: http://localhost. En «Authorization Callback Domain» pega la
+   dirección que copiaste.
+3. Copia el «Client ID» y el «Client Secret» que te da Strava, pégalos en
+   GrinWatt y pulsa «Conectar con Strava».
+
+
+7. ACTUALIZAR A UNA VERSIÓN NUEVA
+---------------------------------
+
+1. Cambia los archivos de dentro de la carpeta «rodillo-overlay» por los
+   nuevos.
+2. Ve a chrome://extensions y pulsa la flecha redonda de «GrinWatt».
+3. Si no ves los cambios, cierra Chrome y vuelve a abrirlo.
+
+¡OJO! No pulses «Quitar» para actualizar: borrarías tus ajustes, tu historial
+y la conexión con Strava.
+
+
+8. SI ALGO FALLA
+----------------
+
+- No veo la barra: recarga YouTube. Si sigue sin salir, pulsa la flecha
+  redonda de GrinWatt en chrome://extensions.
+- No encuentra el rodillo: cierra las otras apps del rodillo y comprueba que
+  el Bluetooth está encendido.
+- Recargué la página a mitad de entreno: no pasa nada. Vuelve a conectar el
+  rodillo y pulsa «Seguir».
+- No oigo la voz: pulsa algo en la barra (por ejemplo «Grabar»); Chrome no
+  habla hasta que tocas la página.
+
+Tus datos se quedan en tu ordenador. Solo salen si tú subes algo a Strava.

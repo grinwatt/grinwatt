@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrinWatt · Entrena en tu rodillo viendo YouTube</title>
+<meta name="description" content="Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava. Gratis, para Google Chrome en ordenador.">
+<link rel="icon" href="img/icono.png">
+<meta property="og:title" content="GrinWatt">
+<meta property="og:description" content="Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava.">
+<meta property="og:image" content="img/barra-completa.jpg">
+<style>
+  @font-face { font-family: "Archivo Web"; src: url("archivo.woff2") format("woff2"); font-weight: 100 900; }
+  :root {
+    --y: #ffd500; --bk: #0d0d0d; --card: #17181b; --ink: #fff;
+    --txt: "Neue Haas Unica Pro", "Archivo Web", system-ui, sans-serif;
+    --num: "Graphik", "Archivo Web", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bk); color: var(--ink); font: 400 18px/1.45 var(--txt); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 0 clamp(20px, 6.6vw, 96px); }
+  header { display: flex; justify-content: space-between; align-items: center; padding-top: 32px; padding-bottom: 32px; }
+  header img { height: 45px; display: block; }
+  nav { display: flex; gap: 40px; font-size: 16px; }
+  nav a { text-decoration: none; opacity: .7; }
+  nav a:hover { opacity: 1; }
+  .hero { text-align: center; padding-top: 72px; padding-bottom: 96px; display: flex; flex-direction: column; align-items: center; gap: 40px; }
+  .pill { display: inline-block; border: 1px solid var(--y); color: var(--y); border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font: 400 clamp(48px, 6.2vw, 88px)/1 var(--num); letter-spacing: -.02em; margin: 0; }
+  .sub { font-size: 22px; line-height: 1.4; opacity: .7; max-width: 760px; margin: 0; }
+  .ctas { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .btn { display: inline-flex; align-items: center; gap: 12px; border-radius: 999px; padding: 20px 36px; font-size: 20px; font-weight: 500; text-decoration: none; }
+  .btn.primary { background: var(--y); color: var(--bk); }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.ghost { box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); }
+  .btn.ghost:hover { background: rgba(255,255,255,.08); }
+  .meta { font-size: 14px; opacity: .5; margin-top: -24px; }
+  .shot { width: 100%; border-radius: 24px; display: block; }
+  section { padding-top: 96px; padding-bottom: 96px; }
+  .kicker { color: var(--y); font-size: 14px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 16px; }
+  h2 { font: 400 clamp(36px, 3.9vw, 56px)/1.05 var(--num); letter-spacing: -.01em; margin: 0 0 48px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .card { background: var(--card); border: 1px solid rgba(255,255,255,.08); border-radius: 24px; padding: 28px; }
+  .card .ic { width: 48px; height: 48px; border-radius: 50%; background: var(--y); display: grid; place-items: center; margin-bottom: 16px; }
+  .card .ic svg { width: 24px; height: 24px; stroke: var(--bk); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .card h3 { font-size: 22px; font-weight: 500; margin: 0 0 16px; }
+  .card p { font-size: 16px; opacity: .65; margin: 0; }
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 24px; }
+  .gallery figure { margin: 0; }
+  .gallery img { width: 100%; border-radius: 16px; display: block; }
+  .gallery figcaption { font-size: 15px; opacity: .6; margin-top: 12px; }
+  .install { background: var(--y); color: var(--bk); }
+  .install .kicker { color: var(--bk); }
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 96px 1fr; gap: 32px; padding: 28px 0; border-top: 1px solid rgba(13,13,13,.2); }
+  ol.steps li::before { content: counter(s, decimal-leading-zero); font: 400 48px/1.1 var(--num); }
+  ol.steps h3 { font-size: 26px; font-weight: 500; margin: 0 0 8px; }
+  ol.steps p { margin: 0; opacity: .75; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: .92em; background: rgba(13,13,13,.1); padding: 1px 6px; border-radius: 6px; }
+  .warn { background: var(--bk); color: #fff; border-radius: 20px; padding: 22px 28px; margin-top: 48px; font-size: 17px; }
+  .warn code { background: rgba(255,255,255,.12); }
+  .faq div { display: grid; grid-template-columns: 440px 1fr; gap: 48px; padding: 28px 0; border-top: 1px solid rgba(255,255,255,.12); }
+  .faq h3 { font-size: 22px; font-weight: 500; margin: 0; }
+  .faq p { margin: 0; opacity: .65; }
+  footer { display: flex; justify-content: space-between; align-items: center; padding-top: 48px; padding-bottom: 48px; border-top: 1px solid rgba(255,255,255,.12); font-size: 14px; }
+  footer img { width: 36px; display: block; }
+  footer span { opacity: .5; }
+  /* .wrap solo da los márgenes laterales; los de arriba y abajo van aquí */
+  header.wrap { padding-top: 32px; padding-bottom: 32px; }
+  .wrap.hero { padding-top: 72px; padding-bottom: 96px; }
+  section.wrap { padding-top: 96px; padding-bottom: 96px; }
+  footer.wrap { padding-top: 48px; padding-bottom: 48px; }
+  @media (max-width: 960px) {
+    nav { display: none; }
+    .cards, .gallery { grid-template-columns: 1fr 1fr; }
+    .faq div { grid-template-columns: 1fr; gap: 8px; }
+  }
+  @media (max-width: 600px) {
+    h1 { font-size: 40px; }
+    .sub { font-size: 18px; }
+    .btn { padding: 16px 28px; font-size: 18px; }
+    .pill { font-size: 12px; }
+    code { word-break: break-all; }
+    .cards, .gallery { grid-template-columns: 1fr; }
+    ol.steps li { grid-template-columns: 56px 1fr; gap: 16px; }
+    ol.steps li::before { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+  <header class="wrap">
+    <img src="img/logo.svg" alt="GrinWatt">
+    <nav>
+      <a href="#que-hace">Qué hace</a>
+      <a href="#instalar">Cómo instalarla</a>
+      <a href="#preguntas">Preguntas</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <span class="pill">Gratis · Para Google Chrome en ordenador</span>
+      <h1>Entrena en tu rodillo<br>viendo YouTube</h1>
+      <p class="sub">Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava. Pones cualquier vídeo y GrinWatt pinta encima tus vatios, tu pulso y tu velocidad.</p>
+      <div class="ctas">
+        <a class="btn primary" href="grinwatt.zip" download>Descargar GrinWatt</a>
+        <a class="btn ghost" href="#instalar">Cómo instalarla</a>
+      </div>
+      <p class="meta">Versión 0.20.2 · Sin cuentas ni anuncios</p>
+      <img class="shot" src="img/barra-completa.jpg" alt="La barra de GrinWatt encima de un vídeo, con la potencia, el entreno y la ruta">
+    </div>
+
+    <section id="que-hace" class="wrap">
+      <p class="kicker">Qué hace</p>
+      <h2>Todo lo que necesitas,<br>encima de cualquier vídeo</h2>
+      <div class="cards">
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><circle cx="5.8" cy="16" r="3.6"/><circle cx="18.2" cy="16" r="3.6"/><path d="M5.8 16l3.7-7.5h6l2.7 7.5M9.5 8.5L12 16H5.8M15.5 8.5l-1.2-2.8h-2.2"/></svg></div>
+          <h3>Tus datos en directo</h3>
+          <p>Vatios, pulso, cadencia, velocidad y zonas, en una barra que se hace pequeña cuando no tocas el ratón.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M3.5 19.5V13h4V8.5h4.5V15H16V5.5h4.5v14M3 19.5h18"/></svg></div>
+          <h3>Entrenos con ERG</h3>
+          <p>Elige un entreno y el rodillo pone la fuerza de cada intervalo. También carga tus entrenos de TrainingPeaks.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="5.5" r="2.2"/><path d="M7.7 18.5h8.8a3.25 3.25 0 0 0 0-6.5h-9a3.25 3.25 0 0 1 0-6.5h8.8"/></svg></div>
+          <h3>Rutas con pendiente</h3>
+          <p>Rutas de Barcelona y Cataluña, circuitos virtuales y caras dibujadas en el mapa. El rodillo sube contigo.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 19l6.2-10 3.6 5.6 2.4-3.4L21 19z"/></svg></div>
+          <h3>Directo a Strava</h3>
+          <p>Al acabar se guarda tu actividad y una imagen con el resumen, lista para compartir.</p>
+        </div>
+      </div>
+      <div class="gallery">
+        <figure><img src="img/barra-una-linea.jpg" alt="La barra reducida a una línea" loading="lazy"><figcaption>Sin tocar el ratón, la barra se queda en una línea.</figcaption></figure>
+        <figure><img src="img/rutas-caras.jpg" alt="Biblioteca de rutas, categoría Caras" loading="lazy"><figcaption>Rutas reales y circuitos que dibujan caras.</figcaption></figure>
+        <figure><img src="img/resumen.jpg" alt="Resumen de la sesión" loading="lazy"><figcaption>El resumen al terminar, con tus zonas y récords.</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="instalar" class="install">
+      <div class="wrap">
+        <p class="kicker">Cómo instalarla</p>
+        <h2>Cinco pasos, dos minutos</h2>
+        <ol class="steps">
+          <li><div><h3>Descarga y descomprime</h3><p>Pulsa «<a href="grinwatt.zip" download>Descargar GrinWatt</a>» y abre el .zip. Sale una carpeta llamada «rodillo-overlay». Guárdala en Documentos y no le cambies el nombre.</p></div></li>
+          <li><div><h3>Abre las extensiones de Chrome</h3><p>Escribe <code>chrome://extensions</code> donde van las webs y pulsa Intro.</p></div></li>
+          <li><div><h3>Activa el modo de desarrollador</h3><p>Es el interruptor de arriba a la derecha.</p></div></li>
+          <li><div><h3>Carga la carpeta</h3><p>Pulsa «Cargar descomprimida» y elige la carpeta «rodillo-overlay». Aparece GrinWatt en la lista.</p></div></li>
+          <li><div><h3>Abre YouTube y conecta</h3><p>Pon un vídeo, pulsa la bici para conectar el rodillo y el corazón para la banda de pulso. Dentro de la carpeta tienes INSTRUCCIONES.txt con todo lo demás.</p></div></li>
+        </ol>
+        <p class="warn">Para actualizar a una versión nueva, cambia los archivos de la carpeta y pulsa la flecha redonda de GrinWatt en <code>chrome://extensions</code>. No pulses «Quitar»: borrarías tus ajustes, tu historial y Strava.</p>
+      </div>
+    </section>
+
+    <section id="preguntas" class="wrap faq">
+      <p class="kicker">Preguntas</p>
+      <h2>Antes de empezar</h2>
+      <div><h3>¿Qué necesito?</h3><p>Un ordenador con Bluetooth, Google Chrome y un rodillo inteligente con Bluetooth, como un Wahoo KICKR. La banda de pulso es opcional.</p></div>
+      <div><h3>¿Cuesta algo?</h3><p>No. Es gratis, sin cuentas y sin anuncios.</p></div>
+      <div><h3>¿Dónde van mis datos?</h3><p>Se quedan en tu ordenador. Solo salen si tú subes una actividad a Strava.</p></div>
+      <div><h3>¿Funciona en el iPad o en el móvil?</h3><p>No. Solo en Chrome de ordenador, que es el único que conecta con el rodillo desde una web.</p></div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <img src="img/isotipo.svg" alt="">
+    <span>GrinWatt 0.20.2 · Gratis · <a href="https://github.com/svillanuevacarrasco-cmd/grinwatt">Código en GitHub</a></span>
+  </footer>
+</body>
+</html>

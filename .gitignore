@@ -1,0 +1,4 @@
+.DS_Store
+*.zip
+!docs/grinwatt.zip
+RODILLO-OVERLAY-para-Gemini.md
