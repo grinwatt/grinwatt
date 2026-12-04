@@ -1,0 +1,42 @@
+// Demostración de GrinWatt en la web: sustituye las APIs de la extensión de Chrome
+// para que content.js funcione igual que en YouTube, con datos de ejemplo.
+(function () {
+  'use strict';
+  var mem = {
+    ro_ftp: 280,
+    ro_prefs: { layout: 'bar', size: 'm', voice: false, autohide: false, video: 'off', water: 0, alerts: 'off', metricsV: 2 }
+  };
+  function pick(keys) {
+    var out = {};
+    var list = keys == null ? Object.keys(mem) : (Array.isArray(keys) ? keys : (typeof keys === 'string' ? [keys] : Object.keys(keys)));
+    list.forEach(function (k) { if (k in mem) out[k] = mem[k]; });
+    return out;
+  }
+  async function toBase64(url) {
+    var bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+    var bin = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  async function sendMessage(msg) {
+    var type = msg && msg.type;
+    if (type === 'ro-css') return { css: await (await fetch('overlay.css')).text() };
+    if (type === 'ro-font') return { b64: await toBase64('../archivo.woff2') };
+    return { ok: false, error: 'No disponible en la demostración' };
+  }
+  window.chrome = {
+    runtime: { id: 'grinwatt-demo', sendMessage: sendMessage, getURL: function (p) { return p; } },
+    storage: {
+      local: {
+        get: async function (keys) { return pick(keys); },
+        set: async function (obj) { Object.assign(mem, obj); },
+        remove: async function (keys) { [].concat(keys).forEach(function (k) { delete mem[k]; }); }
+      },
+      onChanged: { addListener: function () {} }
+    }
+  };
+  // Sin Bluetooth: los datos los pone demo-ride.js
+  try { Object.defineProperty(navigator, 'bluetooth', { value: undefined, configurable: true }); } catch (e) { /* nada */ }
+  // Sin voz ni pitidos en la demostración
+  try { window.speechSynthesis.speak = function () {}; } catch (e) { /* nada */ }
+})();

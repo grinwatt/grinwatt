@@ -1,0 +1,68 @@
+// Demostración: un ciclista simulado sube por una ruta real mientras suena el vídeo.
+(function () {
+  'use strict';
+  var ro = window.__rodilloOverlay;
+  if (!ro) return;
+  var I = ro._internals;
+  var S = I.S, T = I.T, H = I.H, R = I.R;
+
+  function bikeData(power, cadence, speed) {
+    var dv = new DataView(new ArrayBuffer(8));
+    dv.setUint16(0, 0x0044, true);              // velocidad, cadencia y potencia
+    dv.setUint16(2, Math.round(speed * 100), true);
+    dv.setUint16(4, Math.round(cadence * 2), true);
+    dv.setInt16(6, Math.round(power), true);
+    return dv;
+  }
+  function heart(bpm) {
+    var dv = new DataView(new ArrayBuffer(2));
+    dv.setUint8(0, 0);
+    dv.setUint8(1, Math.round(bpm));
+    return dv;
+  }
+
+  // Empieza al pie de la subida más dura de la Volta a Collserola
+  function startPoint(route) {
+    var ele = route.ele, best = 0, at = 0, w = 60;   // 60 puntos = 600 m
+    for (var k = 0; k + w < ele.length; k += 5) {
+      var g = ele[k + w] - ele[k];
+      if (g > best) { best = g; at = k; }
+    }
+    return Math.max(0, at - 15) * 10;
+  }
+
+  async function go() {
+    await new Promise(function (r) { setTimeout(r, 400); });
+    var route = (globalThis.RO_ROUTES || []).find(function (r) { return r.id === 'bcn-volta-collserola-real'; }) || (globalThis.RO_ROUTES || [])[0];
+    if (!route) return;
+    I.usePresetRoute(route);
+    R.progress = startPoint(route);
+    T.state = 'on'; H.state = 'on';
+    T.device = { name: 'Rodillo de ejemplo', id: 'demo' };
+    H.device = { name: 'Banda de ejemplo', id: 'demo-hr' };
+    // Punto de control simulado: el rodillo acepta la pendiente de la ruta
+    I.C.cp = {
+      writeValueWithResponse: async function (bytes) {
+        setTimeout(function () { I.onCpResponse(new DataView(new Uint8Array([0x80, bytes[0], 0x01]).buffer)); }, 40);
+      }
+    };
+    var host = document.querySelector('grin-watt');
+    var rec = host && host.shadowRoot && host.shadowRoot.querySelector('button.rec');
+    if (rec) rec.click(); else { S.rec = 'recording'; S.nextSample = Date.now(); }
+    var t0 = Date.now();
+    var hr = 150;
+    setInterval(function () {
+      var t = (Date.now() - t0) / 1000;
+      var grade = R.gradeNow || 0;
+      var target = 235 + Math.max(-60, Math.min(70, grade * 9));
+      var surge = Math.pow(Math.max(0, Math.sin(t / 19)), 6) * 140;   // ataques de vez en cuando, como en el vídeo
+      var power = target + surge + Math.sin(t * 1.7) * 9 + (Math.random() - 0.5) * 14;
+      var cadence = 88 - Math.max(0, grade) * 0.9 + Math.sin(t / 7) * 2 + (Math.random() - 0.5) * 2;
+      hr += ((132 + power * 0.12) - hr) * 0.01;
+      I.onIndoorBikeData(bikeData(power, cadence, 0));
+      I.onHeartRate(heart(hr + Math.sin(t / 9)));
+    }, 250);
+    I.render();
+  }
+  go();
+})();

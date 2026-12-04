@@ -72,7 +72,8 @@
   .dl .btn { font-size: 17px; padding: 18px 22px; gap: 40px; justify-content: space-between; min-width: 260px; }
   .dl .btn svg { width: 18px; height: 18px; }
   .shot { position: relative; }
-  .shot img { width: 100%; height: auto; }
+  .stage { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #000; }
+  .stage iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; pointer-events: none; }
   .cap { display: flex; justify-content: space-between; gap: 24px; padding-top: 12px; padding-bottom: 14px; }
 
   /* Cifras */
@@ -160,7 +161,7 @@
     .hero .under { grid-template-columns: 1fr; gap: 28px; }
     .dl { justify-self: stretch; text-align: left; }
     .dl .btn { min-width: 0; width: 100%; }
-    .cap .label:last-child { display: none; }
+    .cap { flex-direction: column; gap: 6px; }
     .fact { gap: 28px; padding-right: 12px; }
     .feat { grid-template-columns: 1fr; gap: 10px; }
     .feat p { grid-column: auto; }
@@ -207,8 +208,10 @@
     </div>
 
     <figure class="shot row" style="margin:0">
-      <img src="img/barra-completa.jpg" alt="La barra de GrinWatt encima de un vídeo, con la potencia, el entreno y la ruta" width="1280" height="800">
-      <figcaption class="cap"><span class="label">Fig. 01 — La barra completa, encima de un vídeo cualquiera</span><span class="label mute">Captura real</span></figcaption>
+      <div class="stage" id="demo">
+        <iframe src="demo/" width="1280" height="800" title="Demostración de GrinWatt encima de un vídeo de YouTube, siguiendo una ruta y marcando vatios" allow="autoplay; encrypted-media" tabindex="-1"></iframe>
+      </div>
+      <figcaption class="cap"><span class="label">Fig. 01 — GrinWatt en marcha: ruta por Collserola y vatios en directo, con datos de ejemplo</span><span class="label mute">Vídeo: <a href="https://www.youtube.com/watch?v=2y7ecfsDDTg">ProCyclingClips en YouTube</a></span></figcaption>
     </figure>
   </div>
 
@@ -286,6 +289,18 @@
     </div>
     <p class="display big hollow" aria-hidden="true">GrinWatt</p>
   </footer>
+
+  <script>
+    // La demostración se dibuja a 1280 × 800, como una pantalla de ordenador, y se escala al hueco.
+    (function () {
+      var stage = document.getElementById('demo');
+      var frame = stage && stage.querySelector('iframe');
+      if (!frame) return;
+      function fit() { frame.style.transform = 'scale(' + (stage.clientWidth / 1280) + ')'; }
+      fit();
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); else window.addEventListener('resize', fit);
+    })();
+  </script>
 
 </body>
 </html>
