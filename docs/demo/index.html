@@ -2,24 +2,24 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=1280">
+<meta name="viewport" content="width=1920">
 <title>GrinWatt · Demostración</title>
 <meta name="robots" content="noindex">
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  /* El vídeo se incrusta desde YouTube; un poco más grande para esconder el título y los bordes */
-  .yt { position: fixed; inset: -60px -2px -60px -2px; width: calc(100% + 4px); height: calc(100% + 120px); border: 0; pointer-events: none; }
+  /* El vídeo se incrusta desde YouTube y cubre todo el hueco (16:9 sobre 16:10); sobra un poco arriba y abajo para esconder el título */
+  .yt { position: fixed; left: 50%; top: 50%; height: calc(100vh + 120px); width: calc((100vh + 120px) * 16 / 9); transform: translate(-50%, -50%); border: 0; pointer-events: none; }
 </style>
 </head>
 <body>
   <iframe class="yt" src="https://www.youtube-nocookie.com/embed/2y7ecfsDDTg?autoplay=1&amp;mute=1&amp;controls=0&amp;loop=1&amp;playlist=2y7ecfsDDTg&amp;playsinline=1&amp;rel=0&amp;iv_load_policy=3&amp;disablekb=1" title="Vídeo de ejemplo de YouTube" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-  <script src="demo-chrome.js"></script>
-  <script src="logo.js"></script>
-  <script src="presets.js"></script>
-  <script src="routes.js"></script>
-  <script src="parsers.js"></script>
-  <script src="stats.js"></script>
-  <script src="content.js"></script>
-  <script src="demo-ride.js"></script>
+  <script src="demo-chrome.js?v=0.20.2-5"></script>
+  <script src="logo.js?v=0.20.2-5"></script>
+  <script src="presets.js?v=0.20.2-5"></script>
+  <script src="routes.js?v=0.20.2-5"></script>
+  <script src="parsers.js?v=0.20.2-5"></script>
+  <script src="stats.js?v=0.20.2-5"></script>
+  <script src="content.js?v=0.20.2-5"></script>
+  <script src="demo-ride.js?v=0.20.2-5"></script>
 </body>
 </html>

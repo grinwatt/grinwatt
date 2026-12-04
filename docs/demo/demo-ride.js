@@ -76,8 +76,39 @@
         wiggle();
       }, 1000);
     }
-    showFull();
-    setInterval(showFull, cycle);
+    var shot = window.GW_DEMO_SHOT;
+    if (!shot) { showFull(); setInterval(showFull, cycle); return; }
+    function hideBar() { var b = host.shadowRoot.querySelector('.ro'); if (b) b.style.visibility = 'hidden'; }
+    if (shot === 'lib') {
+      hideBar();
+      await I.openRouteLibrary();
+      setTimeout(function () {
+        var root = host.shadowRoot;
+        var tab = Array.prototype.find.call(root.querySelectorAll('button'), function (b) { return b.textContent.trim() === 'Caras'; });
+        if (tab) tab.click();
+      }, 300);
+    }
+    function fakeRide(secs) {
+      // Minutos de ejemplo por la ruta, para que el resumen y las medias tengan datos
+      var samples = [], dist = 0, now = Date.now() - secs * 1000, h = 120;
+      for (var k = 0; k < secs; k += 1) {
+        var w = Math.round(210 + Math.sin(k / 240) * 40 + Math.pow(Math.max(0, Math.sin(k / 97)), 8) * 230 + (Math.random() - 0.5) * 30 + Math.min(1, k / 300) * 30);
+        var kmh = 26 + Math.sin(k / 240) * -6 + (Math.random() - 0.5);
+        h += ((120 + w * 0.17) - h) * 0.02;
+        dist += kmh / 3.6;
+        var idx = Math.min(route.ele.length - 1, Math.floor((startPoint(route) + dist) / 10));
+        samples.push([now + k * 1000, w, Math.round(86 + (Math.random() - 0.5) * 6), Math.round(kmh * 100) / 100, Math.round(h), Math.round(dist * 10) / 10, 0, route.ele[idx], Math.round(startPoint(route) + dist)]);
+      }
+      S.samples = samples;
+      S.distance = dist;
+      S.sumPower = samples.reduce(function (a, x) { return a + x[1]; }, 0);
+    }
+    if (shot === 'calm' || shot === 'bar') { fakeRide(1394); S.nextSample = Date.now(); }
+    if (shot === 'summary') {
+      fakeRide(3120);
+      await I.openSummary();
+      hideBar();
+    }
   }
   go();
 })();

@@ -2,10 +2,23 @@
 // para que content.js funcione igual que en YouTube, con datos de ejemplo.
 (function () {
   'use strict';
+  // ?shot=bar|calm|lib|summary: modo para hacer las capturas de la web (sin vídeo detrás)
+  var shot = new URLSearchParams(location.search).get('shot') || '';
+  window.GW_DEMO_SHOT = shot;
   var mem = {
     ro_ftp: 280,
-    ro_prefs: { layout: 'bar', size: 'm', voice: false, autohide: true, video: 'off', water: 0, alerts: 'off', metricsV: 2 }
+    ro_prefs: shot
+      ? { layout: 'bar', size: 'm', scale: 1, voice: false, autohide: shot === 'calm', video: 'off', water: 0, alerts: 'off', metricsV: 2 }
+      : { layout: 'bar', size: 's', scale: 0.72, voice: false, autohide: true, video: 'off', water: 0, alerts: 'off', metricsV: 2 }
   };
+  if (shot) {
+    document.addEventListener('DOMContentLoaded', function () {
+      var yt = document.querySelector('.yt');
+      if (yt) yt.remove();
+      document.documentElement.style.background = '#0d0d0d';
+      document.body.style.background = 'radial-gradient(120% 90% at 50% 0%, #2a2b2f 0%, #121215 55%, #0d0d0d 100%)';
+    });
+  }
   function pick(keys) {
     var out = {};
     var list = keys == null ? Object.keys(mem) : (Array.isArray(keys) ? keys : (typeof keys === 'string' ? [keys] : Object.keys(keys)));
