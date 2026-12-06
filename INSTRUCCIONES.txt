@@ -1,4 +1,4 @@
-GRINWATT · versión 0.21.0
+GRINWATT · versión 0.22.0
 =========================
 
 Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava.
@@ -77,9 +77,8 @@ Pulsa «Ajustes» y, en «Sesión», cambia tu FTP, tu peso o tu pulso umbral.
 -----------
 
 1. Pulsa «Grabar» y a pedalear.
-2. Si no tocas el ratón, la barra se hace pequeña para dejarte ver el vídeo.
-   Aun así siguen a la vista «Grabar» (o «Pausar») y «Menú». Mueve el
-   ratón y vuelve a salir entera.
+2. Si no tocas el ratón, la barra se queda en una línea con tus datos para
+   dejarte ver el vídeo. Mueve el ratón y vuelve a salir entera.
 3. Al terminar, pulsa «Finalizar» y después «Guardar actividad».
 
 Se guardan dos cosas en tu carpeta de Descargas:
@@ -93,10 +92,12 @@ archivos: pulsa «Permitir».
 6. STRAVA (si quieres)
 ----------------------
 
-Lo fácil: entra en strava.com/upload/select y sube el archivo .fit que está
-en Descargas.
+Gratis: al terminar, en el resumen pulsa «Subir a Strava». Se abre
+strava.com/upload/select: elige el archivo .fit que está en Descargas.
 
-Si quieres que se suba solo, hay que hacerlo una vez:
+Subida automática: desde junio de 2026 Strava exige una suscripción de pago
+para conectar aplicaciones propias como GrinWatt. Si la tienes, hay que
+hacerlo una vez:
 1. En GrinWatt, pulsa «Ajustes» › «Cuentas» (o hazlo desde la guía de
    inicio) y copia la dirección que pone en Strava (termina en «chromiumapp.org»).
 2. Entra en strava.com/settings/api y crea una aplicación. Nombre: GrinWatt.
