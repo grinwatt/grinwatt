@@ -106,7 +106,8 @@
       return;
     }
     if (I.closeGuide) I.closeGuide(true);
-    if (!shot) { showFull(); setInterval(showFull, cycle); return; }
+    // Sin modo de captura, el ratón y el cambio de vídeo los lleva demo-tv.js
+    if (!shot) return;
     function hideBar() { var b = host.shadowRoot.querySelector('.ro'); if (b) b.style.visibility = 'hidden'; }
     if (shot === 'workouts') {
       hideBar();
