@@ -1,4 +1,4 @@
-GRINWATT · versión 0.20.2
+GRINWATT · versión 0.21.0
 =========================
 
 Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava.
@@ -27,37 +27,50 @@ QUÉ NECESITAS
 6. Listo: aparece «GrinWatt» en la lista.
 
 
-2. CONECTAR EL RODILLO Y EL PULSO
----------------------------------
+2. LA GUÍA DE INICIO
+--------------------
 
-1. Cierra Zwift, la app de Wahoo o cualquier otra app que use el rodillo.
-2. Abre YouTube y pon un vídeo. Arriba verás la barra de GrinWatt.
-3. Pulsa el icono de la bici, elige tu rodillo y pulsa «Vincular».
-4. Pulsa el icono del corazón y haz lo mismo con la banda de pulso.
-5. Si el ordenador te pide permiso de Bluetooth para Chrome, acéptalo.
+Antes de nada, cierra Zwift, la app de Wahoo o cualquier otra app que use
+el rodillo. Después abre YouTube y pon un vídeo: sale la guía de GrinWatt,
+que te lleva paso a paso.
 
-Cuando se conectan, sus iconos desaparecen. Los próximos días se conectan
-solos.
+1. Tu perfil (solo la primera vez): tu peso, tu FTP y, si lo sabes, tu
+   pulso umbral, con los botones − y +. Si no sabes tu FTP, déjalo como
+   está. Aquí también puedes conectar Strava y Garmin, o dejarlo para luego.
+2. Conectar: pulsa «Buscar rodillo», elige tu rodillo en la ventana de
+   Chrome (arriba a la izquierda) y pulsa «Vincular». Haz lo mismo con
+   «Buscar pulsómetro» si tienes banda de pulso. Si el ordenador pide
+   permiso de Bluetooth para Chrome, acéptalo. Los próximos días se
+   conectan solos.
+3. Elegir modo: «Libre», «Entreno», «Ruta», o entreno y ruta a la vez.
+4. Preparar: elige el entreno y/o la ruta de la lista y pulsa «Empezar».
+   Si eliges los dos, decides qué manda en el rodillo: los vatios del
+   entreno (ERG) o la pendiente de la ruta.
+
+Puedes cerrar la guía cuando quieras con la X y volver a abrirla con
+«Más» › «Guía de inicio».
 
 
-3. TUS DATOS (solo la primera vez)
-----------------------------------
+3. LA BARRA
+-----------
 
-Pulsa el botón de ajustes (el último de la barra, a la derecha) y, en «Sesión», escribe tu FTP
-y tu peso. Si no sabes tu FTP, prueba con 200.
+Todos los botones llevan su nombre:
+- «Conectar rodillo» y «Conectar pulso»: en amarillo mientras falta
+  conectarlos; en verde cuando ya están.
+- «Grabar» y «Finalizar».
+- «Ajustes»: tus datos (FTP, peso, pulso), cuentas y qué datos se ven.
+- «Más»: elegir o cambiar entreno y ruta, cargar un archivo, marcar una
+  vuelta, ventana flotante, historial y la guía de inicio.
+
+Con un entreno: «Más fácil», «Más duro» y «Saltar intervalo».
+Con una ruta: «Dureza» (50, 75 o 100 % de la pendiente real).
+También puedes arrastrar a YouTube un archivo .gpx (ruta) o .zwo (entreno).
 
 
-4. ELEGIR UN ENTRENO O UNA RUTA (si quieres)
---------------------------------------------
+4. CAMBIAR TUS DATOS
+--------------------
 
-- Botón de los escalones = entrenos. Elige uno y el rodillo pondrá solo
-  la fuerza de cada parte.
-- Botón del camino = rutas. Elige una y el rodillo se endurecerá en las
-  subidas. En «Caras» hay circuitos que dibujan una cara en el mapa; la
-  sonriente es la más fácil y la triste, la más dura.
-- También puedes arrastrar a YouTube un archivo .gpx (ruta) o .zwo (entreno).
-
-Cuando hay algo cargado, el punto del botón se pone verde.
+Pulsa «Ajustes» y, en «Sesión», cambia tu FTP, tu peso o tu pulso umbral.
 
 
 5. ENTRENAR
@@ -65,7 +78,8 @@ Cuando hay algo cargado, el punto del botón se pone verde.
 
 1. Pulsa «Grabar» y a pedalear.
 2. Si no tocas el ratón, la barra se hace pequeña para dejarte ver el vídeo.
-   Mueve el ratón y vuelve a salir entera.
+   Aun así siguen a la vista «Grabar» (o «Pausar») y «Menú». Mueve el
+   ratón y vuelve a salir entera.
 3. Al terminar, pulsa «Finalizar» y después «Guardar actividad».
 
 Se guardan dos cosas en tu carpeta de Descargas:
@@ -83,8 +97,8 @@ Lo fácil: entra en strava.com/upload/select y sube el archivo .fit que está
 en Descargas.
 
 Si quieres que se suba solo, hay que hacerlo una vez:
-1. En GrinWatt, abre los ajustes › «Cuentas» y copia la dirección que pone
-   en Strava (termina en «chromiumapp.org»).
+1. En GrinWatt, pulsa «Ajustes» › «Cuentas» (o hazlo desde la guía de
+   inicio) y copia la dirección que pone en Strava (termina en «chromiumapp.org»).
 2. Entra en strava.com/settings/api y crea una aplicación. Nombre: GrinWatt.
    Web: http://localhost. En «Authorization Callback Domain» pega la
    dirección que copiaste.
