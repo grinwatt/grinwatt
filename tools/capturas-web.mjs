@@ -16,13 +16,16 @@ const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.
 await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
 const shots = [
-  ['lib', '.sm-card', 4500, 36],
-  ['summary', '.sm-card', 4500, 36],
-  ['calm', '.ro', 9000, 28],
-  ['bar', '.ro', 4000, 28]
+  // [archivo, modo de la demo (?shot=), elemento, espera ms, margen]
+  ['guia', 'guide-mode', '.g-card', 5500, 32],
+  ['entrenos', 'workouts', '.sm-card', 5500, 32],
+  ['rutas', 'lib', '.sm-card', 5500, 32],
+  ['barra', 'bar', '.ro', 5500, 24],
+  ['barra-compacta', 'calm', '.ro', 9000, 24],
+  ['resumen-sesion', 'summary', '.sm-card', 5500, 32]
 ];
-for (const [name, sel, wait, pad] of shots) {
-  await send('Page.navigate', { url: `http://localhost:8765/demo/index.html?shot=${name}` });
+for (const [name, shot, sel, wait, pad] of shots) {
+  await send('Page.navigate', { url: `http://localhost:8765/demo/index.html?shot=${shot}` });
   await sleep(wait);
   const r = await send('Runtime.evaluate', { expression: `JSON.stringify((()=>{const e=document.querySelector('grin-watt').shadowRoot.querySelector('${sel}');const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}})())`, returnByValue: true });
   const b = JSON.parse(r.result.result.value);

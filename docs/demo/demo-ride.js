@@ -97,8 +97,21 @@
       }, 1000);
     }
     var shot = window.GW_DEMO_SHOT;
+    // La guía de inicio se abre sola al cargar: en la demo se cierra, salvo en sus capturas
+    if (shot.indexOf('guide-') === 0) {
+      var step = shot.slice(6);
+      if (step === 'mode') { I.G.wo = true; I.G.rt = true; }
+      setTimeout(function () { I.goGuide(step); }, 300);
+      hideBar();
+      return;
+    }
+    if (I.closeGuide) I.closeGuide(true);
     if (!shot) { showFull(); setInterval(showFull, cycle); return; }
     function hideBar() { var b = host.shadowRoot.querySelector('.ro'); if (b) b.style.visibility = 'hidden'; }
+    if (shot === 'workouts') {
+      hideBar();
+      await I.openLibrary();
+    }
     if (shot === 'lib') {
       hideBar();
       await I.openRouteLibrary();

@@ -1,4 +1,4 @@
-// GrinWatt v0.20.2
+// GrinWatt v0.22.1
 // Panel sobre YouTube con los datos del Wahoo KICKR y del pulsómetro,
 // ERG inteligente (<45 rpm), perfil de rutas por pendiente con aviso de rampas, W/kg,
 // hidratación por esfuerzo (kJ) y subida a Strava y Garmin Connect (FIT).
@@ -7,6 +7,10 @@
 // v0.19: nuevo nombre (GrinWatt) y diseño de Figma: solo barra horizontal, que sin ratón se
 // reduce a una línea; iconos de dispositivo ocultos al conectar; sin marchas virtuales; voz más
 // natural y circuito «Sonrisa».
+// v0.22: revisión antes de publicar: sin repeticiones (conectar, bibliotecas, historial), Ajustes con
+//        textos de 14 px, entrenos con nombres propios, logo animado la primera vez.
+// v0.21: guía de inicio (bienvenida, tu perfil, conectar, modo y entreno o ruta) y panel más fácil:
+// botones con nombre, estado del rodillo y del pulso con palabra, menú «Más» y «Pausar» siempre a la vista.
 //
 // Reglas que no hay que romper:
 // - Nada de innerHTML/outerHTML/insertAdjacentHTML: YouTube aplica Trusted Types. Todo se crea con h() y svgEl().
@@ -58,7 +62,7 @@
   ];
   const DEFAULT_PREFS = {
     layout: 'bar', size: 'm', scale: 1.0, tint: 0.48,
-    video: 'pause', refSpeed: 30, alerts: 'sound', water: 20, weight: 75, speedModel: 'physics', voice: true, lthr: 0, autohide: true, garmin: false,
+    video: 'off', refSpeed: 30, alerts: 'sound', water: 20, weight: 75, speedModel: 'physics', voice: true, lthr: 0, autohide: true, garmin: false,
     show: { time: true, dist: true, hr: true, cad: true, avg: true, speed: true, avgspd: true },
     metricsV: 2
   };
@@ -420,6 +424,7 @@
       }
       await ch.startNotifications();
       T.state = 'on';
+      T.err = '';
       store.set({ ro_bt_ids: { trainer: T.device.id, hrm: H.device ? H.device.id : null } });
       setStatus(`${T.device.name || 'Rodillo'} conectado${C.cp ? ', con control ERG' : ''}.`);
       render();
@@ -427,6 +432,7 @@
     } catch (err) {
       if (!isRetry) {
         T.state = 'off';
+        T.err = err.message || 'error';
         setStatus(`No he podido conectar con el rodillo (${err.message}). Prueba otra vez.`, 'error');
       }
       render();
@@ -443,6 +449,7 @@
       ch.oncharacteristicvaluechanged = (e) => onHeartRate(e.target.value);
       await ch.startNotifications();
       H.state = 'on';
+      H.err = '';
       store.set({ ro_bt_ids: { trainer: T.device ? T.device.id : null, hrm: H.device.id } });
       setStatus(`${H.device.name || 'Pulsómetro'} conectado.`);
       render();
@@ -450,6 +457,7 @@
     } catch (err) {
       if (!isRetry) {
         H.state = 'off';
+        H.err = err.message || 'error';
         setStatus(`No he podido conectar el pulsómetro (${err.message}). Prueba otra vez.`, 'error');
       }
       render();
@@ -481,6 +489,11 @@
   }
 
   async function autoConnect(dev, device, setup) {
+    dev.auto = true;
+    render();
+    try { await autoConnectInner(dev, device, setup); } finally { dev.auto = false; render(); }
+  }
+  async function autoConnectInner(dev, device, setup) {
     if (!(await waitForAdvert(device, 90000))) return;
     if (dev.device || dev.state !== 'off') return;      // ya se ha conectado a mano
     dev.device = device;
@@ -522,20 +535,29 @@
   }
 
   async function connect(dev, options, setup, what, force = false) {
-    if (dev.state !== 'off') return;
-    if (!bluetoothReady()) return;
+    if (dev.state !== 'off' || dev.choosing) return;
+    if (!bluetoothReady()) { dev.err = 'sin Bluetooth'; render(); return; }
+    dev.auto = false;
+    dev.err = '';
     // Si ya lo conocemos, se intenta reconectar sin volver a abrir el selector.
     if (dev.device && !force) {
       dev.manual = false;
       if (await setup()) return;
     }
     let device;
+    dev.choosing = true;
+    render();
     try {
       device = await navigator.bluetooth.requestDevice(options);
     } catch (err) {
+      dev.choosing = false;
+      const msg = String((err && err.message) || err);
+      if (!/cancel/i.test(msg)) dev.err = msg;
       btError(err, what);
+      render();
       return;
     }
+    dev.choosing = false;
     if (dev.device && dev.device !== device) {
       dev.manual = true;
       try { dev.device.gatt.disconnect(); } catch { /* nada */ }
@@ -602,7 +624,7 @@
     saveWorkout();
     S.sheet = false;
     applyPrefs();
-    const msg = [`Entreno cargado (${fmtShort(WO.total)}). ${S.rec === 'recording' ? 'Ya está en marcha.' : 'Pulsa Grabar para empezar.'}`];
+    const msg = [`Entreno cargado (${fmtShort(WO.total)}).`];
     if (w.ftp && w.ftp !== S.ftp) {
       const use = h('button', { class: 'link-btn' }, `Usar FTP ${w.ftp} W`);
       use.addEventListener('click', () => { setFtp(w.ftp); setStatus(`FTP actualizado a ${w.ftp} W.`); });
@@ -815,7 +837,9 @@
   ['keydown', 'keyup', 'keypress'].forEach((t) => host.addEventListener(t, (e) => {
     e.stopPropagation();
     if (t === 'keydown' && e.key === 'Escape') {
-      if (!summary.hidden) closeSummary();
+      if (S.menu) closeMenu();
+      else if (!guide.hidden) { if (G.splash) endSplash(); else closeGuide(false); }
+      else if (!summary.hidden) closeSummary();
       else if (S.sheet) toggleSheet(false);
     }
   }));
@@ -845,6 +869,7 @@
     down: [['path', { d: 'M6.5 9.5L12 15l5.5-5.5' }]],
     check: [['path', { d: 'M5.5 12.5l4 4 9-9.5', 'stroke-width': 2.4 }]],
     bolt: [['path', { d: 'M13.2 2.8L5.6 13.4h5.6l-1 7.8 7.6-10.6h-5.6z', fill: 'currentColor', stroke: 'none' }]],
+    arrowUL: [['path', { d: 'M17.5 17.5L6.5 6.5M6.5 15V6.5H15' }]],
     pip: [['rect', { x: 3.5, y: 5, width: 17, height: 13, rx: 2 }], ['rect', { x: 11.5, y: 11, width: 7, height: 5, rx: 1, fill: 'currentColor', stroke: 'none' }]]
   };
   function icon(name, cls = 'ic') {
@@ -989,7 +1014,7 @@
 
   // Entreno, ruta y acciones (los dispositivos van en la cabecera)
   el.file = h('input', { type: 'file', accept: '.zwo,.erg,.mrc,.gpx', hidden: true });
-  el.file.addEventListener('change', () => { loadWorkoutFile(el.file.files[0]); el.file.value = ''; });
+  el.file.addEventListener('change', async () => { const f = el.file.files[0]; el.file.value = ''; await loadWorkoutFile(f); guideAfterFile(); });
   el.woChipLabel = h('span', {}, 'Entreno');
   // Entreno y Ruta: botones de icono como los del rodillo y la banda, con su punto de estado
   // (gris sin cargar, azul con algo cargado). El nombre va en el título y para lectores de pantalla.
@@ -997,13 +1022,29 @@
   el.rtChip = h('button', { type: 'button', class: 'dev ld rt-chip', title: 'Elegir una ruta o cargar GPX', 'aria-label': 'Ruta', onclick: () => openRouteLibrary() }, icon('route'));
 
   el.recBtn = h('button', { class: 'btn rec', onclick: onRecClick }, 'Grabar');
-  el.finishBtn = h('button', { class: 'btn secondary', onclick: onFinish, disabled: true }, 'Finalizar');
+  el.finishBtn = h('button', { class: 'btn secondary', onclick: onFinish, hidden: true }, 'Finalizar');
   el.lapBarBtn = iconBtn('lap', 'Marcar vuelta (Alt+L)', () => markLap(), 'icon-btn gear-bar');
+  // v0.21: botones con icono y nombre, más grandes. Vuelta, ventana flotante, entreno y ruta van
+  // en el menú «Más». El estado del rodillo y del pulso se lee con palabra y color.
+  const lbtn = (ic, label, title, onclick, cls = 'lbtn') => h('button', { type: 'button', class: cls, title: title || label, onclick }, icon(ic), h('span', {}, label));
+  el.stChips = [];
+  function statusChip(dev, label, connectFn) {
+    const txt = h('span', { class: 'st-txt' }, label);
+    const b = h('button', { type: 'button', class: 'st-chip', 'data-state': 'off' }, h('span', { class: 'st-dot' }), txt);
+    b.addEventListener('click', () => (dev.state === 'off' && !dev.choosing ? connectFn() : toggleSheet(true, 'dev')));
+    el.stChips.push({ b, txt, dev, label });
+    return b;
+  }
+  el.menuBtn = lbtn('list', 'Más', 'Más opciones: vuelta, ventana flotante, entreno, ruta…', () => toggleMenu(el.menuBtn));
   const controls = h('div', { class: 'controls' },
-    h('div', { class: 'loaders' }, devButtons(), el.woChip, el.rtChip),
-    h('div', { class: 'actions' }, el.recBtn, el.finishBtn, el.lapBarBtn, el.pipBarBtn, iconBtn('sliders', 'Ajustes', () => toggleSheet(), 'icon-btn gear-bar')),
+    h('div', { class: 'loaders' }, statusChip(T, 'Rodillo', connectTrainer), statusChip(H, 'Pulso', connectHrm)),
+    h('div', { class: 'actions' }, el.recBtn, el.finishBtn, lbtn('sliders', 'Ajustes', 'Ajustes', () => toggleSheet()), el.menuBtn),
     el.file
   );
+  // Sin ratón (barra de una línea) siguen a la vista «Grabar/Pausar» y «Menú»
+  el.calmRec = h('button', { class: 'btn rec', onclick: onRecClick }, 'Grabar');
+  el.calmMenu = lbtn('list', 'Menú', 'Abrir el menú', () => { onMouseMove(); requestAnimationFrame(() => toggleMenu(el.menuBtn)); });
+  const calmActs = h('div', { class: 'calm-actions' }, el.calmRec, el.calmMenu);
 
   // Bloque del entreno
   el.woName = marquee(h('span', { class: 'wo-name' }));
@@ -1018,12 +1059,13 @@
   el.woLeft = h('span', { class: 'wo-left' });
   el.woInt = h('span', { class: 'wo-int', title: 'Intensidad del entreno' }, '100 %');
   el.woErg = h('button', { class: 'mini-btn', title: 'Modo ERG inteligente: suelta resistencia si bajas de 45 rpm', onclick: toggleErg }, 'ERG');
-  el.woRemove = h('button', { class: 'mini-btn', title: 'Quitar el entreno', 'aria-label': 'Quitar el entreno' }, icon('close'));
+  const quitar = () => [icon('close'), h('span', {}, 'Quitar')];
+  el.woRemove = h('button', { class: 'mini-btn lbl', title: 'Quitar el entreno', 'aria-label': 'Quitar el entreno' }, ...quitar());
   el.woRemove.addEventListener('click', () => {
-    if (el.woRemove.dataset.armed) { delete el.woRemove.dataset.armed; clearTimeout(el.woRemove._roTimer); el.woRemove.replaceChildren(icon('close')); removeWorkout(); return; }
+    if (el.woRemove.dataset.armed) { delete el.woRemove.dataset.armed; clearTimeout(el.woRemove._roTimer); el.woRemove.replaceChildren(...quitar()); removeWorkout(); return; }
     el.woRemove.dataset.armed = '1';
     el.woRemove.textContent = '¿Quitar?';
-    el.woRemove._roTimer = setTimeout(() => { delete el.woRemove.dataset.armed; el.woRemove.replaceChildren(icon('close')); }, 3500);
+    el.woRemove._roTimer = setTimeout(() => { delete el.woRemove.dataset.armed; el.woRemove.replaceChildren(...quitar()); }, 3500);
   });
   const workoutBox = h('div', { class: 'workout' },
     h('div', { class: 'wo-info' },
@@ -1033,12 +1075,12 @@
     h('div', { class: 'wo-profile' }, el.woBlocks, el.woCursor),
     h('div', { class: 'wo-foot' }, el.woNext, el.woLeft),
     h('div', { class: 'wo-ctrl' },
-      h('button', { class: 'mini-btn', title: 'Bajar intensidad 5 % (Alt+↓)', 'aria-label': 'Bajar intensidad', onclick: () => changeIntensity(-5) }, icon('minus')),
+      h('button', { class: 'mini-btn lbl', title: 'Bajar intensidad 5 % (Alt+↓)', onclick: () => changeIntensity(-5) }, icon('minus'), h('span', {}, 'Más fácil')),
       el.woInt,
-      h('button', { class: 'mini-btn', title: 'Subir intensidad 5 % (Alt+↑)', 'aria-label': 'Subir intensidad', onclick: () => changeIntensity(5) }, icon('plus')),
+      h('button', { class: 'mini-btn lbl', title: 'Subir intensidad 5 % (Alt+↑)', onclick: () => changeIntensity(5) }, icon('plus'), h('span', {}, 'Más duro')),
       h('span', { class: 'grow' }),
       el.woErg,
-      h('button', { class: 'mini-btn', title: 'Saltar al siguiente intervalo (Alt+S)', 'aria-label': 'Saltar al siguiente intervalo', onclick: skipInterval }, icon('skip')),
+      h('button', { class: 'mini-btn lbl', title: 'Saltar al siguiente intervalo (Alt+S)', onclick: skipInterval }, icon('skip'), h('span', {}, 'Saltar intervalo')),
       el.woRemove)
   );
 
@@ -1059,14 +1101,14 @@
   el.rtModeSim = h('button', { type: 'button', title: 'El rodillo sigue la pendiente de la ruta; el entreno solo te marca los vatios', onclick: () => setErgMode(false) }, 'Pendiente');
   el.rtMode = h('div', { class: 'seg rt-mode', role: 'group', 'aria-label': 'Qué controla el rodillo' }, el.rtModeErg, el.rtModeSim);
   el.rtSim = h('button', { class: 'mini-btn rt-sim', title: 'Aplicar la pendiente de la ruta al rodillo', onclick: () => { R.sim = !R.sim; if (!R.sim) requestRelease(); saveRoute(); render(); } }, 'Pendiente');
-  el.rtLoop = h('button', { class: 'mini-btn rt-loop', title: 'Repetir sin fin: al acabar la ruta vuelve a empezar y se marca una vuelta', onclick: () => toggleRouteLoop() }, '∞ Repetir');
-  el.rtScale = h('button', { class: 'mini-btn', title: 'Dureza de la pendiente: 50, 75 o 100 % de la real', onclick: () => { R.scale = R.scale === 100 ? 50 : R.scale + 25; C.lastSim = 0; saveRoute(); render(); } }, '100 %');
-  el.rtRemove = h('button', { class: 'mini-btn', title: 'Quitar la ruta', 'aria-label': 'Quitar la ruta' }, icon('close'));
+  el.rtLoop = h('button', { class: 'mini-btn lbl rt-loop', title: 'Repetir sin fin: al acabar la ruta vuelve a empezar y se marca una vuelta', onclick: () => toggleRouteLoop() }, '∞ Repetir');
+  el.rtScale = h('button', { class: 'mini-btn lbl', title: 'Dureza de la pendiente: 50, 75 o 100 % de la real', onclick: () => { R.scale = R.scale === 100 ? 50 : R.scale + 25; C.lastSim = 0; saveRoute(); render(); } }, 'Dureza 100 %');
+  el.rtRemove = h('button', { class: 'mini-btn lbl', title: 'Quitar la ruta', 'aria-label': 'Quitar la ruta' }, ...quitar());
   el.rtRemove.addEventListener('click', () => {
-    if (el.rtRemove.dataset.armed) { delete el.rtRemove.dataset.armed; el.rtRemove.replaceChildren(icon('close')); removeRoute(); return; }
+    if (el.rtRemove.dataset.armed) { delete el.rtRemove.dataset.armed; el.rtRemove.replaceChildren(...quitar()); removeRoute(); return; }
     el.rtRemove.dataset.armed = '1';
     el.rtRemove.textContent = '¿Quitar?';
-    setTimeout(() => { delete el.rtRemove.dataset.armed; el.rtRemove.replaceChildren(icon('close')); }, 3500);
+    setTimeout(() => { delete el.rtRemove.dataset.armed; el.rtRemove.replaceChildren(...quitar()); }, 3500);
   });
   const routeBox = h('div', { class: 'route' },
     h('div', { class: 'wo-info' },
@@ -1218,9 +1260,6 @@
       row('Tamaño', segmented([['s', 'Pequeño'], ['m', 'Mediano'], ['l', 'Grande']], () => S.prefs.size, (v) => { S.prefs.size = v; S.prefs.scale = SIZE_SCALES[v] || 1; }),
         h('p', { class: 'help' }, 'También puedes arrastrar desde la esquina inferior derecha del panel para ajustarlo a medida.')),
       row('Colocar', snaps, h('p', { class: 'help' }, 'También puedes arrastrar el panel desde cualquier zona sin botones.')),
-      pipSupported() ? row('Ventana flotante',
-        h('button', { class: 'btn secondary block', onclick: () => togglePip() }, 'Sacar el panel del navegador'),
-        h('p', { class: 'help' }, 'El panel se queda encima de cualquier app aunque cambies de pestaña o de programa. Para devolverlo, cierra esa ventana o pulsa otra vez su botón. Atajo: Alt+V.')) : null,
       row('Opacidad del cristal', el.tint),
       row('Datos visibles', togs,
         h('p', { class: 'help' }, 'Marca los datos que quieres ver. Cambia su orden con las flechas o arrastrando desde los puntos de la izquierda.')),
@@ -1228,14 +1267,10 @@
         segmented([[true, 'Sí'], [false, 'No']], () => S.prefs.autohide, (v) => { S.prefs.autohide = v; }),
         h('p', { class: 'help' }, 'A los 4 segundos sin mover el ratón la barra se queda en una sola línea, solo con los datos. Al moverlo, o al pasar por encima del panel, vuelve entera con sus botones.'))),
     session: h('div', { class: 'tab-panel', role: 'tabpanel' },
-      row('FTP y Peso (para W/kg y rutas)', h('div', { class: 'inline' }, el.ftp, h('span', {}, 'W'), el.weight, h('span', {}, 'kg'))),
-      row('Pulso umbral (LTHR)', h('div', { class: 'inline' }, el.lthr, h('span', {}, 'ppm')),
-        h('p', { class: 'help' }, 'Está en TrainingPeaks, en Ajustes › Zonas › Pulso. Con él, el corazón del panel toma el color de tu zona de pulso y el resumen muestra el tiempo en cada zona.')),
-      row('Entrenos y rutas',
-        h('button', { class: 'btn secondary block', onclick: () => openLibrary() }, 'Biblioteca de entrenos'),
-        h('button', { class: 'btn secondary block gap', onclick: () => openRouteLibrary() }, 'Biblioteca de rutas (Barcelona y Cataluña)'),
-        h('button', { class: 'btn secondary block gap', onclick: () => el.file.click() }, 'Cargar archivo (.zwo, .erg, .mrc, .gpx)'),
-        h('p', { class: 'help' }, 'También puedes arrastrar un .gpx o un .zwo desde el Finder a cualquier parte de YouTube.')),
+      row('Tu FTP y tu peso', h('div', { class: 'inline' }, el.ftp, h('span', {}, 'W'), el.weight, h('span', {}, 'kg')),
+        h('p', { class: 'help' }, 'El FTP son los vatios que aguantas durante una hora. Sirven para tus zonas, los W/kg y la velocidad en las rutas.')),
+      row('Pulso umbral', h('div', { class: 'inline' }, el.lthr, h('span', {}, 'ppm')),
+        h('p', { class: 'help' }, 'El pulso que aguantas durante una hora a tope. Si no lo sabes, déjalo vacío. Con él, el corazón del panel toma el color de tu zona y el resumen muestra el tiempo en cada zona.')),
       row('Avisos de intervalo',
         segmented([['sound', 'Sonido'], ['visual', 'Solo visual'], ['off', 'No']], () => S.prefs.alerts, (v) => { S.prefs.alerts = v; if (v === 'sound') { ensureAudio(); beep(880, 120); } })),
       row('Voz',
@@ -1249,19 +1284,15 @@
         segmented([[15, '15 min'], [20, '20 min'], ['kj250', '250 kJ'], [0, 'No']], () => S.prefs.water, (v) => { S.prefs.water = v; })),
       row('Velocidad',
         segmented([['physics', 'Calculada'], ['trainer', 'Del rodillo']], () => S.prefs.speedModel || 'physics', (v) => { S.prefs.speedModel = v; }),
-        h('p', { class: 'help' }, 'Calculada: con tu potencia, tu peso y la pendiente de la ruta, como en Zwift. Subiendo vas más lento y bajando ruedas sin pedalear. Del rodillo: la que mide el KICKR.')),
-      row('Vídeo',
-        segmented([['off', 'No tocar'], ['pause', 'Pausa'], ['speed', 'Pausa y velocidad']], () => S.prefs.video, (v) => { S.prefs.video = v; }),
-        h('p', { class: 'help' }, 'Pausa el vídeo cuando dejas de pedalear y, con «Pausa y velocidad», lo acelera o frena según tu velocidad.')),
-      (el.refRow = row('Velocidad del vídeo a 1x', h('div', { class: 'inline' }, (el.refSpeed = h('input', { type: 'number', min: '10', max: '60', step: '1', 'aria-label': 'Velocidad de referencia del vídeo en km/h' })), h('span', {}, 'km/h')))),
+        h('p', { class: 'help' }, 'Calculada: con tu potencia, tu peso y la pendiente de la ruta. Subiendo vas más lento y bajando ruedas sin pedalear. Del rodillo: la que mide tu rodillo.')),
+      ((el.refRow = row('Velocidad del vídeo a 1x', h('div', { class: 'inline' }, (el.refSpeed = h('input', { type: 'number', min: '10', max: '60', step: '1', 'aria-label': 'Velocidad de referencia del vídeo en km/h' })), h('span', {}, 'km/h')))), null),   // v0.22: sin «seguirte», no se muestra
       row('Atajos de teclado',
         h('p', { class: 'help' }, 'Alt+P pausar · Alt+L vuelta · Alt+S saltar · Alt+↑/↓ intensidad ±5 % · Alt+V ventana flotante · Alt+H mostrar/ocultar.'))),
     accounts: h('div', { class: 'tab-panel', role: 'tabpanel' },
       row('Strava', (el.stvBox = h('div', { class: 'stv' }))),
       row('Garmin Connect',
         segmented([[true, 'Subir al guardar'], [false, 'No']], () => S.prefs.garmin, (v) => { S.prefs.garmin = v; S.prefs.garminExplicit = true; }),
-        h('p', { class: 'help' }, 'Al guardar, abre la importación de Garmin Connect en otra pestaña con tu sesión de este navegador y deja el archivo puesto. Si tu Garmin está vinculado a TrainingPeaks, llegará también allí. Está en pruebas.')),
-      row('Historial', h('button', { class: 'btn secondary block', onclick: () => openHistory() }, 'Ver sesiones, carga y forma')))
+        h('p', { class: 'help' }, 'Al guardar, abre Garmin Connect con el archivo ya puesto. Si tu Garmin está unido a TrainingPeaks, también llega allí. Está en pruebas.')))
   };
   const tabBtns = TABS.map(([id, label]) => {
     const b = h('button', { type: 'button', role: 'tab', id: `ro-tab-${id}` }, label);
@@ -1359,10 +1390,12 @@
       refreshStrava();
     });
     box.replaceChildren(
+      h('p', { class: 'help stv-paid' }, h('b', {}, 'Gratis: '), 'al terminar, GrinWatt descarga el archivo .fit y lo subes en strava.com/upload con el botón «Subir a Strava» del resumen.'),
+      h('p', { class: 'help stv-paid' }, h('b', {}, 'Subida automática: '), 'necesita una suscripción de pago a Strava. Desde junio de 2026 Strava la exige para conectar aplicaciones propias como esta. Si la tienes, sigue estos pasos:'),
       h('ol', { class: 'stv-steps' },
         h('li', {}, 'Entra en ', h('a', { href: 'https://www.strava.com/settings/api', target: '_blank', rel: 'noopener' }, 'strava.com/settings/api'), ' y crea una aplicación. En sitio web puedes poner http://localhost.'),
         h('li', {}, 'En «Authorization Callback Domain» escribe ', domain, copy),
-        h('li', {}, 'Copia aquí su Client ID y su Client Secret.')),
+        h('li', {}, 'Copia aquí los dos códigos que te da Strava: «Client ID» y «Client Secret».')),
       h('div', { class: 'stv-fields' }, id, secret),
       go,
       err);
@@ -1382,6 +1415,11 @@
   const summary = h('div', { class: 'summary', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Resumen de la sesión', hidden: true });
   summary.addEventListener('pointerdown', (e) => { if (e.target === summary) closeSummary(); });
   root.append(ro, sheet, summary, el.toast);
+  // Menú «Más» (v0.21) y guía de inicio (v0.21)
+  const menu = h('div', { class: 'gw-menu', role: 'menu', 'aria-label': 'Más opciones', hidden: true });
+  const guide = h('div', { class: 'guide', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Guía de inicio de GrinWatt', hidden: true });
+  root.append(menu, guide);
+  el.stvHome = el.stvBox.parentNode;
 
   resizeHandle.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
@@ -1398,7 +1436,7 @@
       const nextScale = clamp(Math.round((startScale + delta / baseDiag) * 100) / 100, 0.72, 1.55);
       S.prefs.scale = nextScale;
       S.prefs.size = nextScale < 0.92 ? 's' : nextScale > 1.12 ? 'l' : 'm';
-      ro.style.zoom = String(nextScale);
+      setZoom(nextScale);
       placeHost();
     };
     const onUp = () => {
@@ -1473,14 +1511,32 @@
     return [...saved, ...all.filter((k) => !saved.includes(k))];
   }
 
+  // Con zoom, el panel nunca puede ser más ancho que la pantalla: el ancho máximo se divide por el
+  // zoom (si no, al agrandarlo se salía y los botones quedaban fuera de alcance).
+  function setZoom(z) {
+    ro.style.zoom = String(z);
+    if (PIP.win) return;
+    ro.style.maxWidth = `calc((100vw - ${2 * MARGIN}px) / ${z})`;
+    // Y tampoco más alto que la pantalla: si no cabe, se reduce solo (sin cambiar el tamaño guardado)
+    requestAnimationFrame(() => {
+      const r = ro.getBoundingClientRect(), maxH = window.innerHeight - 2 * MARGIN;
+      if (r.height > maxH && z > 0.72) {
+        const z2 = Math.max(0.72, Math.floor(z * (maxH / r.height) * 100) / 100);
+        ro.style.zoom = String(z2);
+        ro.style.maxWidth = `calc((100vw - ${2 * MARGIN}px) / ${z2})`;
+        placeHost();
+      }
+    });
+  }
   function applyPrefs() {
     const p = S.prefs;
     p.layout = 'bar';   // desde la v0.19 solo hay barra horizontal
+    p.video = 'off';   // v0.22.1: GrinWatt ya no pausa ni acelera el vídeo
     p.tint = typeof p.tint === 'number' && !isNaN(p.tint) ? clamp(p.tint, 0.1, 0.9) : DEFAULT_PREFS.tint;
     const sc = typeof p.scale === 'number' && !isNaN(p.scale) ? clamp(p.scale, 0.72, 1.55) : (SIZE_SCALES[p.size] || 1);
     p.scale = sc;
     setMod('layout-', p.layout);
-    ro.style.zoom = String(sc);
+    setZoom(sc);
     ro.classList.toggle('collapsed', S.collapsed && p.layout === 'card');
     ro.classList.toggle('has-workout', !!WO.segs);
     ro.classList.toggle('has-route', !!R.ele);
@@ -1535,7 +1591,9 @@
   }
   // Un clic fuera del panel cierra los ajustes.
   document.addEventListener('pointerdown', (e) => {
-    if (S.sheet && !e.composedPath().includes(host)) toggleSheet(false);
+    const path = e.composedPath();
+    if (S.sheet && !path.includes(host)) toggleSheet(false);
+    if (S.menu && !path.includes(menu) && !path.includes(el.menuBtn) && !path.includes(el.calmMenu)) closeMenu();
   }, true);
 
   function toggleCollapsed() {
@@ -1738,14 +1796,19 @@
 
     el.power.textContent = tOn ? String(p3) : '—';
     const ftpPct = Math.round((p3 / S.ftp) * 100);
-    el.zoneName.textContent = tOn ? z.name : '';
-    el.zoneCalm.textContent = tOn ? ` · ${ftpPct} %` : '';
-    el.zonePct.textContent = tOn ? `${ftpPct} % FTP` : '';
-    ro.classList.toggle('has-zone', tOn);
-    if (tOn) {
+    // Con el rodillo conectado pero parado no se muestra zona (si no, salía «Z1 · 0 % FTP»)
+    const moving = tOn && (p3 > 0 || S.cadence > 0);
+    el.zoneName.textContent = moving ? z.name : '';
+    el.zoneCalm.textContent = moving ? ` · ${ftpPct} %` : '';
+    el.zonePct.textContent = moving ? `${ftpPct} % FTP` : '';
+    ro.classList.toggle('has-zone', moving);
+    if (tOn && !moving) {
+      if (el.powerSub.textContent !== 'Pedalea para empezar') el.powerSub.textContent = 'Pedalea para empezar';
+    } else if (tOn) {
       el.powerSub.replaceChildren(`${wkg} W/kg`, avg !== null && !S.prefs.show.avg ? ` · media ${avg} W` : '');
-    } else if (!el.powerSub.querySelector('.link-btn')) {
-      el.powerSub.replaceChildren(h('button', { type: 'button', class: 'link-btn lens-cta', onclick: () => connectTrainer() }, T.state === 'busy' ? 'Conectando el rodillo…' : 'Conectar el rodillo'));
+    } else {
+      const t = T.state === 'busy' || T.choosing || T.auto ? 'Buscando el rodillo…' : 'Sin rodillo';
+      if (el.powerSub.textContent !== t) el.powerSub.textContent = t;
     }
 
     el.time.textContent = fmtTime(S.samples.length);
@@ -1753,6 +1816,7 @@
     el.v.time.textContent = fmtTime(S.samples.length);
     el.v.cad.textContent = cad;
     el.v.hr.textContent = hr;
+    cellEls.hr.classList.toggle('no-hr', H.state !== 'on');
     if (S.prefs.lthr && H.state === 'on' && S.hr > 0) {
       const zi = hrZoneIdx(S.hr, S.prefs.lthr);
       cellEls.hr.style.setProperty('--hrz', HR_COLORS[zi]);
@@ -1789,7 +1853,19 @@
 
     el.recBtn.textContent = S.rec === 'recording' ? 'Pausar' : S.rec === 'paused' ? 'Seguir' : 'Grabar';
     el.recBtn.className = S.rec === 'recording' ? 'btn primary' : 'btn rec';
-    el.finishBtn.disabled = S.samples.length === 0;
+    if (S.nudgeUntil > Date.now() && S.rec === 'idle') el.recBtn.classList.add('nudge');
+    if (el.calmRec.textContent !== el.recBtn.textContent) el.calmRec.textContent = el.recBtn.textContent;
+    el.calmRec.className = el.recBtn.className;
+    for (const c of el.stChips) {
+      const d = c.dev, isT = d === T;
+      const st = d.state === 'on' ? 'on' : (d.state === 'busy' || d.choosing || d.auto) ? 'busy' : 'off';
+      c.b.dataset.state = st;
+      const t = st === 'on' ? c.label : st === 'busy' ? (isT ? 'Buscando rodillo…' : 'Buscando pulso…') : (isT ? 'Conectar rodillo' : 'Conectar pulso');
+      if (c.txt.textContent !== t) c.txt.textContent = t;
+      c.b.title = st === 'on' ? `${(d.device && d.device.name) || c.label}: conectado. Pulsa para ver sus ajustes.` : t;
+    }
+    renderGuide();
+    el.finishBtn.hidden = S.samples.length === 0;
     renderWorkout();
     renderCalm();
   }
@@ -2071,7 +2147,7 @@
       stat(comma(st.dist / 1000, 1), 'km', 'Distancia'),
       stat(Math.round(st.avgP), 'W', 'Potencia media'),
       stat(Math.round(st.np), 'W', 'Potencia normalizada'),
-      stat(Math.round(st.tss), '', 'TSS', `IF ${comma(st.IF, 2)}`));
+      stat(Math.round(st.tss), '', 'Carga (TSS)', `intensidad ${comma(st.IF, 2)}`));
 
     // Tiempo en zonas
     const zbar = h('div', { class: 'sm-zbar' });
@@ -2118,19 +2194,23 @@
       h('tbody', {}, rows.map((r, i) => h('tr', { class: i === 0 ? 'now' : '' }, r.map((c, j) => (j === 0 ? h('th', { scope: 'row' }, c) : h('td', {}, c)))))));
     const totElev = (hist.totals.elev || 0) + (SUM.saved ? 0 : st.elev);
     const withElev = totElev > 0;
-    const left = table(['', 'Distancia', withElev ? 'Desnivel' : null, 'Tiempo', 'Energía'].filter((c) => c !== null), [
-      ['Esta sesión', `${comma(st.dist / 1000, 1)} km`, withElev ? `${Math.round(st.elev)} m` : null, fmtTime(st.n), `${Math.round(st.kj)} kJ`].filter((c) => c !== null),
-      ['Total', `${comma(tot.dist / 1000, 1)} km`, withElev ? `${Math.round(totElev).toLocaleString('es-ES')} m` : null, fmtTime(Math.round(tot.secs)), `${Math.round(tot.kj).toLocaleString('es-ES')} kJ`].filter((c) => c !== null)
-    ]);
+    // «Total» solo cuando ya hay sesiones guardadas antes (si no, repetiría las mismas cifras)
+    const hasPrev = hist.totals.secs > 0;
+    const left = table(['', 'Distancia', withElev ? 'Desnivel' : null, 'Tiempo'].filter((c) => c !== null), [
+      ['Esta sesión', `${comma(st.dist / 1000, 1)} km`, withElev ? `${Math.round(st.elev)} m` : null, fmtTime(st.n)].filter((c) => c !== null),
+      hasPrev ? ['Total', `${comma(tot.dist / 1000, 1)} km`, withElev ? `${Math.round(totElev).toLocaleString('es-ES')} m` : null, fmtTime(Math.round(tot.secs))].filter((c) => c !== null) : null
+    ].filter(Boolean));
+    // Récords: solo se marcan si superan uno anterior (la primera sesión no tiene con qué compararse)
     const bestRow = ['Esta sesión'], recRow = ['Tu récord'];
+    const hasPrior = BESTS.some(([w]) => SUM.prior[w]);
     for (const [w] of BESTS) {
       const b = st.best[w], prior = SUM.prior[w];
-      const isNew = b && (!prior || b > prior);
+      const isNew = b && prior && b > prior;
       bestRow.push(b ? h('span', { class: isNew ? 'pr' : '' }, `${b} W`, isNew ? h('em', {}, 'récord') : null) : '—');
       const rec = Math.max(b || 0, prior || 0);
       recRow.push(rec ? `${rec} W` : '—');
     }
-    const right = table(['Mejor potencia', ...BESTS.map(([, l]) => l)], [bestRow, recRow]);
+    const right = table(['Mejor potencia', ...BESTS.map(([, l]) => l)], hasPrior ? [bestRow, recRow] : [bestRow]);
 
     // Otros datos
     const facts = [
@@ -2643,15 +2723,14 @@
     saveRoute();
     toggleSheet(false);
     const v = findVideo();
-    const tip = S.prefs.video === 'speed' ? ' El vídeo y la pendiente irán a la par.' : ' Si eliges «Pausa y velocidad» en Ajustes, el vídeo irá a la par de la ruta.';
-    setStatus(`Ruta cargada: ${comma(R.len / 1000, 1)} km y ${Math.round(R.gain)} m de desnivel.${v ? tip : ''}`);
+    setStatus(`Ruta cargada: ${comma(R.len / 1000, 1)} km y ${Math.round(R.gain)} m de desnivel.`);
   }
 
   function usePresetRoute(r) {
     setRoute({ name: r.name, ele: r.ele, lat: r.lat, lon: r.lon, len: r.len, loop: r.loop ? true : undefined });
     saveRoute();
     closeSummary();
-    setStatus(`Ruta «${r.name}» cargada (${comma(r.len / 1000, 1)} km, +${r.gain} m). Pulsa Grabar para empezar.`);
+    setStatus(`Ruta «${r.name}» cargada (${comma(r.len / 1000, 1)} km, +${r.gain} m).`);
   }
 
   function miniMapSvg(lat, lon) {
@@ -2749,7 +2828,7 @@
       const est = typeof globalThis.RO_ROUTE_ESTIMATE === 'function' ? globalThis.RO_ROUTE_ESTIMATE(r.ele, 10, 200, riderKg) : (r.est200w || 3600);
       const card = h('button', { type: 'button', class: 'lib-card rt-lib-card', title: r.desc || r.name },
         h('span', { class: 'lib-name' }, r.name),
-        h('span', { class: 'rt-area' }, [r.area, isLoopRoute(r) ? '∞ circuito' : ''].filter(Boolean).join(' · ')),
+        h('span', { class: 'rt-area' }, [r.area, isLoopRoute(r) ? '∞ se repite' : ''].filter(Boolean).join(' · ')),
         h('div', { class: 'rt-vis' },
           h('div', { class: 'rt-map-box' }, miniMapSvg(r.lat, r.lon)),
           h('div', { class: 'rt-prof-box' }, miniEleSvg(r.ele))),
@@ -2778,7 +2857,7 @@
       h('header', { class: 'sm-head' },
         h('div', {},
           h('h2', { class: 'sm-title' }, 'Rutas'),
-          h('p', { class: 'sm-sub' }, `Rutas reales de Barcelona y Cataluña, y circuitos virtuales que se repiten sin fin. Tiempo estimado a 200 W para ${riderKg} kg.`)),
+          h('p', { class: 'sm-sub' }, `Rutas reales de Cataluña y caras dibujadas en el mapa que se repiten sin fin. Tiempo estimado a 200 W para ${riderKg} kg.`)),
         iconBtn('close', 'Cerrar', closeSummary)),
       h('div', { class: 'sm-body' }, chips, items.length ? h('div', { class: 'lib-grid' }, cards) : empty),
       h('div', { class: 'sm-actions' },
@@ -2914,7 +2993,7 @@
     el.rtModeErg.setAttribute('aria-pressed', String(!!WO.erg));
     el.rtModeSim.setAttribute('aria-pressed', String(!WO.erg));
     el.rtSim.setAttribute('aria-pressed', String(R.sim));
-    el.rtScale.textContent = `${R.scale} %`;
+    el.rtScale.textContent = `Dureza ${R.scale} %`;
   }
 
   // ---------------------------------------------------------------------------
@@ -2935,6 +3014,7 @@
     const hard = segs.filter((s) => !s.free).map((s) => Math.max(s.abs ? s.from / S.ftp : s.from, s.abs ? s.to / S.ftp : s.to));
     const max = Math.max(1.2, ...hard);
     const box = h('div', { class: 'lib-prof' });
+    if (segs.length > 40) box.style.gap = '0';   // muchos tramos (30/30): sin huecos para que quepa
     for (const s of segs) {
       const b = h('i');
       b.style.flex = `${s.dur / total} 0 0`;
@@ -2968,7 +3048,7 @@
     saveWorkout();
     ensureAudio();
     closeSummary();
-    setStatus(`Entreno cargado: ${name} (${fmtShort(WO.total)}). ${S.rec === 'recording' ? 'Ya está en marcha.' : 'Pulsa Grabar para empezar.'}`);
+    setStatus(`Entreno cargado: ${name} (${fmtShort(WO.total)}).`);
   }
 
   async function openLibrary() {
@@ -3357,8 +3437,8 @@
   // Atajos con Alt (Opción en Mac): se mira la tecla física (e.code), porque en Mac
   // Opción+L escribe «¬» y e.key no sería la letra.
   function onKey(e) {
-    if (e.key === 'Escape' && (!summary.hidden || S.sheet)) {
-      if (!summary.hidden) closeSummary(); else toggleSheet(false);
+    if (e.key === 'Escape' && (!summary.hidden || S.sheet || S.menu || !guide.hidden)) {
+      if (S.menu) closeMenu(); else if (!guide.hidden) { if (G.splash) endSplash(); else closeGuide(false); } else if (!summary.hidden) closeSummary(); else toggleSheet(false);
       e.stopPropagation();
       return;
     }
@@ -3492,7 +3572,7 @@
   // Reloj
   // ---------------------------------------------------------------------------
   // ---------------------------------------------------------------------------
-  // Velocidad calculada: potencia, peso y pendiente real de la ruta (como Zwift)
+  // Velocidad calculada: potencia, peso y pendiente real de la ruta
   // ---------------------------------------------------------------------------
   const PHYS = { v: 0, at: 0 };
   function physicsStep(now) {
@@ -3571,9 +3651,421 @@
     syncVideo(now);
     // Controles ocultos a los 4 s sin mover el ratón, salvo con los ajustes o el resumen abiertos
     // o con el ratón encima del panel.
-    ro.classList.toggle('calm', !!S.prefs.autohide && !S.sheet && summary.hidden && now - lastMove > 4000 && !ro.matches(':hover'));
+    ro.classList.toggle('calm', !!S.prefs.autohide && !S.sheet && !S.menu && guide.hidden && summary.hidden && now - lastMove > 4000 && !ro.matches(':hover'));
     if (!host.isConnected) mount();
     render();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Menú «Más» (v0.21): lo que antes eran iconos sueltos, ahora con nombre.
+  // ---------------------------------------------------------------------------
+  function menuItem(ic, label, fn) {
+    return h('button', { type: 'button', class: 'gw-menu-item', role: 'menuitem', onclick: () => { closeMenu(); fn(); } }, icon(ic), h('span', {}, label));
+  }
+  function toggleMenu(anchor) { if (S.menu) closeMenu(); else openMenu(anchor); }
+  function openMenu(anchor) {
+    if (pipFirst(() => openMenu(el.menuBtn))) return;
+    if (S.sheet) toggleSheet(false);
+    const items = [];
+    if (S.rec === 'recording') items.push(menuItem('lap', 'Marcar una vuelta', () => markLap()));
+    if (pipSupported()) items.push(menuItem('pip', 'Ventana flotante (el panel encima de todo)', () => togglePip()));
+    items.push(menuItem('workout', WO.segs ? 'Cambiar de entreno' : 'Elegir un entreno', () => openLibrary()));
+    items.push(menuItem('route', R.ele ? 'Cambiar de ruta' : 'Elegir una ruta', () => openRouteLibrary()));
+    items.push(menuItem('mountain', 'Cargar un archivo (.gpx, .zwo, .erg)', () => el.file.click()));
+    items.push(menuItem('bike', 'Rodillo y pulsómetro', () => toggleSheet(true, 'dev')));
+    items.push(menuItem('list', 'Historial de sesiones', () => openHistory()));
+    items.push(menuItem('check', 'Guía de inicio', () => openGuide('connect')));
+    menu.replaceChildren(...items);
+    menu.hidden = false;
+    S.menu = true;
+    el.menuBtn.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => positionMenu(anchor));
+  }
+  function positionMenu(anchor) {
+    if (!S.menu) return;
+    const hr = host.getBoundingClientRect();
+    let ar = anchor.getBoundingClientRect();
+    if (!ar.width) ar = el.calmMenu.getBoundingClientRect();
+    const mw = menu.offsetWidth, mh = menu.offsetHeight, W = window.innerWidth, H = window.innerHeight;
+    const x = clamp(ar.right - mw, MARGIN, Math.max(MARGIN, W - mw - MARGIN));
+    let y = ar.bottom + 8;
+    if (y + mh > H - MARGIN) y = Math.max(MARGIN, ar.top - 8 - mh);
+    menu.style.left = `${Math.round(x - hr.left)}px`;
+    menu.style.top = `${Math.round(y - hr.top)}px`;
+    const first = menu.querySelector('button');
+    if (first) first.focus({ preventScroll: true });
+  }
+  function closeMenu() {
+    if (!S.menu) return;
+    menu.hidden = true;
+    S.menu = false;
+    el.menuBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Guía de inicio (v0.21). Sale al abrir YouTube, antes de entrenar. La primera vez:
+  // bienvenida y tu perfil (peso, FTP, pulso, Strava y Garmin). Siempre: conectar el rodillo
+  // y el pulsómetro, elegir modo (libre, entreno, ruta o entreno + ruta) y prepararlo.
+  // Pensada para quien no es muy amigo de la tecnología: textos grandes, botones con nombre
+  // y siempre una salida («Ir al panel», «Saltar»).
+  // ---------------------------------------------------------------------------
+  const G = { step: 'welcome', first: false, wo: false, rt: false, woPick: null, rtPick: null, woCat: 'todos', rtCat: 'todas', control: 'erg', strava: false, sig: '', shown: '', wasAuto: false, autoDone: false, live: [] };
+  const G_STEPS = ['Tu perfil', 'Conectar', 'Elegir modo', 'Preparar'];
+
+  const gBtn = (label, onclick, kind = 'primary') => h('button', { type: 'button', class: `gbtn ${kind}`, onclick }, label);
+  const gLink = (label, onclick) => h('button', { type: 'button', class: 'glink', onclick }, label);
+  const gTag = (text) => h('span', { class: 'g-tag' }, text);
+  const gState = (text, kind = '') => h('span', { class: `g-state ${kind}` }, h('i'), text);
+
+  function gProgress(idx) {
+    return h('div', { class: 'g-prog', 'aria-label': `Paso ${idx} de 4` }, G_STEPS.map((label, i) =>
+      h('button', { type: 'button', class: `g-step${i < idx ? ' done' : ''}${i === idx - 1 ? ' now' : ''}`, disabled: i >= idx - 1, title: i < idx - 1 ? `Volver a «${label}»` : null,
+        onclick: () => goGuide(['profile', 'connect', 'mode', G.wo ? 'workout' : 'route'][i]) }, h('i'), h('span', {}, `${i + 1}. ${label}`))));
+  }
+  function gCard(idx, title, sub, ...body) {
+    return h('div', { class: 'g-card' },
+      h('div', { class: 'g-top' }, logoSvg(true, 'g-logo'), iconBtn('close', 'Cerrar la guía e ir al panel', () => closeGuide(false), 'icon-btn g-x')),
+      idx ? gProgress(idx) : null,
+      h('div', { class: 'g-text' }, h('h2', { class: 'g-title' }, title), sub ? h('p', { class: 'g-sub' }, sub) : null),
+      ...body);
+  }
+  function gFoot({ label, onclick, disabled, back, note, link }) {
+    const main = gBtn(label, onclick, 'primary');
+    main.disabled = !!disabled;
+    return h('div', { class: 'g-foot' },
+      note ? h('p', { class: 'g-note' }, note) : null,
+      h('div', { class: 'g-btns' }, back ? gBtn('Atrás', back, 'secondary') : null, main),
+      link ? gLink(link[0], link[1]) : null);
+  }
+
+  // 0 · Bienvenida
+  function gWelcome() {
+    const items = [['Tu perfil', 'Peso, FTP y dónde guardar tus salidas.'], ['Conectar', 'El rodillo y, si tienes, el pulsómetro.'], ['Elegir cómo entrenar', 'Libre, un entreno, una ruta o los dos.'], ['¡A pedalear!', 'Los datos aparecen encima del vídeo.']];
+    return gCard(0, 'Bienvenido a GrinWatt', 'Vamos a dejarlo todo listo en cuatro pasos. Se tarda unos dos minutos y solo hay que hacerlo una vez.',
+      h('ol', { class: 'g-steps' }, items.map(([t, d], i) => h('li', { class: 'g-box g-row' }, h('span', { class: 'g-num' }, String(i + 1)), h('span', { class: 'g-row-txt' }, h('b', {}, t), h('span', {}, d))))),
+      gFoot({ label: 'Empezar', onclick: () => goGuide('profile'), link: ['Ya sé usarlo, ir directo al panel', () => closeGuide(false)] }));
+  }
+
+  // 1 · Tu perfil: datos, con botones − y + grandes (sin tener que escribir)
+  // El valor se puede escribir a mano o cambiar con − y +.
+  function gStepper(name, value, unit, help, optional, dec, inc, set) {
+    const inp = h('input', { type: 'text', inputmode: 'decimal', class: `g-big${value === '—' ? ' empty' : ''}`, value: value === '—' ? '' : value, placeholder: '—', 'aria-label': name, size: '4' });
+    const commit = () => {
+      const raw = inp.value.trim().replace(',', '.');
+      if (raw === '') { if (optional) set(0); else renderGuide(true); return; }
+      const v = Number(raw);
+      if (isFinite(v) && v > 0) set(v); else renderGuide(true);
+    };
+    inp.addEventListener('change', commit);
+    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); });
+    inp.addEventListener('focus', () => inp.select());
+    return h('div', { class: 'g-box' },
+      h('div', { class: 'g-label' }, h('b', {}, name), optional ? gTag('Opcional') : null),
+      h('div', { class: 'g-stepper' },
+        h('button', { type: 'button', class: 'g-round', title: `Bajar ${name.toLowerCase()}`, 'aria-label': `Bajar ${name.toLowerCase()}`, onclick: dec }, icon('minus')),
+        h('div', { class: 'g-val' }, inp, h('span', { class: 'g-unit' }, unit)),
+        h('button', { type: 'button', class: 'g-round', title: `Subir ${name.toLowerCase()}`, 'aria-label': `Subir ${name.toLowerCase()}`, onclick: inc }, icon('plus'))),
+      h('p', { class: 'g-help' }, help));
+  }
+  function gSetWeight(v) { S.prefs.weight = clamp(Math.round(v * 2) / 2, 35, 160); savePrefs(); refreshers.forEach((f) => f()); renderGuide(true); }
+  function gSetLthr(v) { S.prefs.lthr = v < 100 ? 0 : clamp(Math.round(v), 100, 210); savePrefs(); refreshers.forEach((f) => f()); render(); renderGuide(true); }
+  function gSetFtp(v) { setFtp(clamp(Math.round(v), 50, 600)); renderGuide(true); }
+  function gProfile() {
+    const w = S.prefs.weight || 75, lt = S.prefs.lthr || 0;
+    return gCard(1, 'Tus datos', 'Sirven para calcular tus zonas, los W/kg y la velocidad en las rutas. Si no sabes alguno, déjalo como está.',
+      h('div', { class: 'g-stack' },
+        gStepper('Peso', comma(w, w % 1 ? 1 : 0), 'kg', 'Tu peso con ropa de ciclismo, más o menos. Puedes escribirlo o usar − y +.', false, () => gSetWeight(w - 1), () => gSetWeight(w + 1), gSetWeight),
+        gStepper('FTP', String(S.ftp), 'W', 'Los vatios que aguantas durante una hora. Si no lo sabes, déjalo así: lo puedes cambiar en Ajustes.', false, () => gSetFtp(S.ftp - 5), () => gSetFtp(S.ftp + 5), gSetFtp),
+        gStepper('Pulso umbral', lt ? String(lt) : '—', 'ppm', 'Para ver tus zonas de pulso. Si no lo sabes, déjalo vacío.', true, () => gSetLthr(lt ? lt - 1 : 0), () => gSetLthr(lt ? lt + 1 : 150), gSetLthr)),
+      gFoot({ label: 'Siguiente', onclick: () => goGuide('accounts'), back: () => goGuide('welcome'), link: ['Saltar, usar estos valores', () => goGuide('accounts')] }));
+  }
+
+  // 1 · Tu perfil: dónde guardar las salidas
+  function gAccounts() {
+    let strava;
+    if (STV.connected) strava = [gState(`Conectada${STV.athlete ? ` como ${STV.athlete}` : ''}`, 'ok')];
+    else if (G.strava) strava = [el.stvBox];
+    else {
+      strava = [h('p', { class: 'g-help' }, 'Gratis: al terminar descargas el archivo y lo subes tú en Strava con un botón del resumen. No hace falta configurar nada.'),
+        h('p', { class: 'g-help' }, 'Para que se suba sola, Strava exige desde junio de 2026 una suscripción de pago. Si la tienes, conéctala ahora: se tarda unos tres minutos.'),
+        gBtn('Tengo Strava de pago: conectar', () => { G.strava = true; renderStravaSettings(); renderGuide(true); }, 'secondary block')];
+    }
+    const garmin = h('div', { class: 'g-seg' }, [[true, 'Subir al guardar'], [false, 'No']].map(([v, l]) => h('button', {
+      type: 'button', 'aria-pressed': String(!!S.prefs.garmin === v),
+      onclick: () => { S.prefs.garmin = v; S.prefs.garminExplicit = true; savePrefs(); refreshers.forEach((f) => f()); renderGuide(true); }
+    }, l)));
+    return gCard(1, '¿Dónde guardamos tus salidas?', 'Al terminar, GrinWatt guarda la actividad en tu ordenador y te ayuda a subirla. Puedes configurarlo ahora o más tarde en Ajustes.',
+      h('div', { class: 'g-stack' },
+        h('div', { class: 'g-box' }, h('div', { class: 'g-label' }, h('b', {}, 'Strava')), h('p', { class: 'g-help' }, 'Sube la salida con su mapa y tus datos.'), ...strava),
+        h('div', { class: 'g-box' }, h('div', { class: 'g-label' }, h('b', {}, 'Garmin Connect'), gTag('En pruebas')),
+          h('p', { class: 'g-help' }, 'Al guardar, abre Garmin Connect con el archivo ya puesto. Si tu Garmin está unido a TrainingPeaks, también llega allí.'), garmin)),
+      gFoot({ label: 'Siguiente: conectar el rodillo', onclick: () => goGuide('connect'), back: () => goGuide('profile'), link: ['Ahora no', () => goGuide('connect')] }));
+  }
+
+  // 2 · Conectar: rodillo y pulsómetro, con su estado bien claro
+  function gDev(dev) {
+    const isT = dev === T;
+    const connectFn = isT ? connectTrainer : connectHrm;
+    const name = dev.device && dev.device.name;
+    let st, cls = '', body;
+    if (dev.state === 'on') {
+      st = gState('Conectado', 'ok'); cls = 'ok';
+      const live = h('p', { class: 'g-live' });
+      G.live.push([live, dev]);
+      body = [live, h('div', { class: 'g-acts' }, gBtn('Cambiar', () => { disconnectDevice(dev); connectFn(true); }, 'secondary'))];
+    } else if (dev.choosing) {
+      st = gState('Buscando…', 'warn'); cls = 'warn';
+      body = [h('div', { class: 'g-hint' }, icon('arrowUL', 'ic g-arrow'), h('span', {}, `Chrome ha abierto una ventana arriba a la izquierda. Elige ${isT ? 'tu rodillo' : 'tu banda'} en la lista y pulsa «Vincular».`)),
+        h('p', { class: 'g-help' }, isT ? 'Si no sale en la lista, pedalea para despertarlo y cierra Zwift o la app del fabricante.' : 'Si no sale en la lista, humedece los electrodos y póntela: así empieza a emitir.')];
+    } else if (dev.state === 'busy') {
+      st = gState(dev.auto ? 'Reconectando…' : 'Conectando…', 'warn'); cls = 'warn';
+      body = [h('p', { class: 'g-help' }, 'Un momento…')];
+    } else if (dev.auto) {
+      st = gState('Reconectando…', 'warn');
+      body = [h('p', { class: 'g-help' }, isT ? 'Es el de la última vez. Pedalea un poco para despertarlo.' : 'Es la de la última vez. Póntela para que empiece a emitir.'),
+        h('div', { class: 'g-acts' }, gBtn(isT ? 'Usar otro rodillo' : 'Usar otra banda', () => connectFn(true), 'secondary'))];
+    } else if (dev.err) {
+      st = gState('No conectado', 'err'); cls = 'err';
+      const tips = isT
+        ? ['Pedalea unos segundos: muchos rodillos se duermen.', 'Cierra Zwift o la app de Wahoo: pueden tenerlo ocupado.', 'Comprueba que el Bluetooth del ordenador está activado.']
+        : ['Póntela y humedece los electrodos.', 'Cierra otras apps que la usen (Zwift, Garmin…).', 'Comprueba que el Bluetooth del ordenador está activado.'];
+      body = [h('b', { class: 'g-errt' }, isT ? 'No hemos podido conectar tu rodillo' : 'No hemos podido conectar tu pulsómetro'),
+        h('ol', { class: 'g-checks' }, tips.map((t, i) => h('li', {}, h('span', {}, String(i + 1)), h('span', {}, t)))),
+        gBtn('Reintentar', () => connectFn(), isT ? 'primary block' : 'secondary block')];
+    } else {
+      st = gState('Sin conectar');
+      body = [h('p', { class: 'g-help' }, isT ? 'Enciéndelo y pedalea unos segundos para despertarlo. Después pulsa «Buscar rodillo».' : 'Póntelo y humedece los electrodos para que empiece a emitir.'),
+        gBtn(isT ? 'Buscar rodillo' : 'Buscar pulsómetro', () => connectFn(), isT ? 'primary block' : 'secondary block')];
+    }
+    return h('div', { class: `g-box g-dev ${cls}` },
+      h('div', { class: 'g-dev-top' },
+        h('span', { class: 'g-ic' }, icon(isT ? 'bike' : 'heartO')),
+        h('span', { class: 'g-dev-name' },
+          h('span', { class: 'g-label' }, h('b', {}, dev.state === 'on' && name ? name : isT ? 'Rodillo inteligente' : 'Pulsómetro'), isT ? null : gTag('Opcional')),
+          h('span', { class: 'g-small' }, dev.state === 'on' ? (isT ? 'Rodillo' : 'Banda de pulso') : isT ? 'Potencia, cadencia, velocidad y ERG' : 'Banda de pulso por Bluetooth')),
+        st),
+      ...body);
+  }
+  function gConnect() {
+    const tOn = T.state === 'on', hOn = H.state === 'on';
+    let title = 'Conecta tu rodillo';
+    let sub = 'GrinWatt necesita el rodillo para leer tus vatios y controlar la resistencia. El pulsómetro es opcional.';
+    if (tOn && hOn) { title = 'Todo listo'; sub = 'Rodillo y pulsómetro conectados.'; }
+    else if (tOn) { title = '¡Rodillo conectado!'; sub = 'Ya leemos tus vatios. Si quieres ver el pulso, conecta también el pulsómetro.'; }
+    else if (T.auto || H.auto) { title = 'Hola de nuevo'; sub = 'Estamos conectando los aparatos de la última vez. Pedalea un poco para despertar el rodillo.'; }
+    G.live = [];
+    const note = tOn ? (hOn ? null : 'Puedes conectar el pulsómetro más tarde desde Ajustes.')
+      : T.auto ? 'Cuando el rodillo conecte pasamos solos al siguiente paso.' : 'Conecta el rodillo para continuar.';
+    return gCard(2, title, sub,
+      h('div', { class: 'g-stack' }, gDev(T), gDev(H)),
+      gFoot({ label: 'Continuar', onclick: () => goGuide('mode'), disabled: !tOn, back: () => goGuide(G.first ? 'accounts' : 'profile'), note,
+        link: tOn ? null : ['Seguir sin rodillo', () => goGuide('mode')] }));
+  }
+
+  // 3 · Elegir modo: libre, o entreno y/o ruta
+  function gOption(ic, title, desc, on, multi, onclick) {
+    return h('button', { type: 'button', class: `g-box g-opt${on ? ' on' : ''}`, role: multi ? 'checkbox' : 'radio', 'aria-checked': String(on), onclick },
+      h('span', { class: 'g-ic' }, icon(ic)),
+      h('span', { class: 'g-row-txt' }, h('b', {}, title), h('span', {}, desc)),
+      h('span', { class: multi ? 'g-check' : 'g-radio' }, multi ? icon('check') : null));
+  }
+  function gMode() {
+    const libre = !G.wo && !G.rt;
+    const label = libre ? 'Empezar a pedalear' : G.wo ? 'Elegir entreno' : 'Elegir ruta';
+    return gCard(3, '¿Cómo quieres entrenar hoy?', 'Entreno y ruta se pueden combinar: el entreno pone los vatios y la ruta, el paisaje y la pendiente.',
+      h('div', { class: 'g-stack tight' },
+        gOption('bike', 'Libre', 'Pedaleas a tu ritmo, sin entreno ni ruta. El rodillo se queda en llano.', libre, false, () => { G.wo = false; G.rt = false; renderGuide(true); }),
+        h('div', { class: 'g-sep' }, h('span', {}, 'o elige entreno, ruta o los dos')),
+        gOption('workout', 'Entreno', 'El rodillo pone los vatios de cada intervalo en modo ERG.', G.wo, true, () => { G.wo = !G.wo; renderGuide(true); }),
+        gOption('route', 'Ruta', 'El rodillo simula la pendiente de una ruta real.', G.rt, true, () => { G.rt = !G.rt; renderGuide(true); })),
+      gFoot({ label, onclick: () => (libre ? finishGuide() : goGuide(G.wo ? 'workout' : 'route')), back: () => goGuide('connect') }));
+  }
+
+  // 4 · Preparar: elegir el entreno y/o la ruta
+  function gChips(cats, cur, set) {
+    return h('div', { class: 'g-chips' }, cats.map(([id, label]) => h('button', { type: 'button', 'aria-pressed': String(cur === id), onclick: () => { set(id); renderGuide(true, true); } }, label)));
+  }
+  function gPickRow(name, meta, vis, on, onclick) {
+    return h('button', { type: 'button', class: `g-box g-pick${on ? ' on' : ''}`, role: 'radio', 'aria-checked': String(on), title: name, onclick },
+      h('span', { class: 'g-row-txt' }, h('b', {}, name), h('span', {}, meta)), vis, h('span', { class: 'g-radio' }));
+  }
+  function gWoItems() {
+    const presets = (globalThis.RO_PRESETS || []).map((p) => ({ name: p.name, cat: p.cat, segs: presetSegs(p.segs), events: p.events || [] }));
+    const mine = LIB.mine.map((w) => ({ name: w.name, cat: 'mios', segs: w.segs, events: w.events }));
+    return G.woCat === 'todos' ? [...mine, ...presets] : G.woCat === 'mios' ? mine : presets.filter((p) => p.cat === G.woCat);
+  }
+  function gWorkout() {
+    const items = gWoItems();
+    if (!G.woPick && items.length) G.woPick = items[0];
+    const cats = LIB_CATS.filter(([id]) => id === 'todos' || id === 'mios' || (globalThis.RO_PRESETS || []).some((p) => p.cat === id));
+    const list = items.map((w) => {
+      const total = w.segs.reduce((a, x) => a + x.dur, 0);
+      const meta = `${fmtDurHuman(total)}${w.segs.every((x) => x.free) ? ' · libre' : ` · ${workoutTSS(w.segs, S.ftp)} TSS`}`;
+      return gPickRow(w.name, meta, miniProfile(w.segs), !!G.woPick && G.woPick.name === w.name, () => { G.woPick = w; renderGuide(true, true); });
+    });
+    return gCard(4, G.rt ? 'Elige el entreno' : 'Elige un entreno', `${G.rt ? '1 de 2 · Después eliges la ruta. ' : ''}Calculado con tu FTP de ${S.ftp} W.`,
+      gChips(cats, G.woCat, (id) => { G.woCat = id; }),
+      h('div', { class: 'g-list' }, list.length ? list : h('p', { class: 'g-help' }, G.woCat === 'mios' ? 'Aquí aparecen los entrenos que cargas desde archivo.' : 'No hay entrenos aquí.')),
+      h('div', { class: 'g-links' }, gLink('Ver la biblioteca completa', () => { closeGuide(false); openLibrary(); }), gLink('Cargar desde archivo', () => el.file.click())),
+      gFoot({ label: G.rt ? 'Siguiente: elegir ruta' : 'Empezar', onclick: () => (G.rt ? goGuide('route') : finishGuide()), disabled: !G.woPick, back: () => goGuide('mode'),
+        link: G.rt ? ['Saltar el entreno', () => { G.wo = false; goGuide('route'); }] : ['Saltar y pedalear libre', () => { G.wo = false; G.rt = false; finishGuide(); }] }));
+  }
+  function gRtItems() {
+    const catOrder = (c) => { const i = RTLIB_CATS.findIndex(([id]) => id === c); return i < 0 ? 99 : i; };
+    const presets = (globalThis.RO_ROUTES || []).slice().sort((a, b) => (catOrder(a.cat) - catOrder(b.cat)) || (a.gain - b.gain));
+    const mine = RTLIB.mine.map((r) => ({ ...r, cat: 'mias' }));
+    const id = G.rtCat;
+    return id === 'todas' ? [...mine, ...presets] : id === 'mias' ? mine : id === 'circuitos' ? [...mine, ...presets].filter(isLoopRoute) : presets.filter((p) => p.cat === id);
+  }
+  function gRoute() {
+    const items = gRtItems();
+    if (!G.rtPick && items.length) G.rtPick = items[0];
+    const all = [...RTLIB.mine, ...(globalThis.RO_ROUTES || [])];
+    const cats = RTLIB_CATS.filter(([id]) => id === 'todas' || id === 'mias' || (id === 'circuitos' ? all.some(isLoopRoute) : all.some((r) => r.cat === id)));
+    const list = items.map((r) => gPickRow(r.name, `${comma(r.len / 1000, 1)} km · +${r.gain} m${isLoopRoute(r) ? ' · circuito' : ''}`,
+      h('span', { class: 'g-ele' }, miniEleSvg(r.ele)), !!G.rtPick && G.rtPick.name === r.name, () => { G.rtPick = r; renderGuide(true, true); }));
+    const combo = G.wo && !!G.woPick;
+    const chosen = combo ? h('div', { class: 'g-box g-chosen' },
+      h('span', { class: 'g-ok' }, icon('check')),
+      h('span', { class: 'g-row-txt' }, h('span', {}, 'Entreno'), h('b', {}, G.woPick.name)),
+      gLink('Cambiar', () => goGuide('workout'))) : null;
+    const ctl = combo ? h('div', { class: 'g-ctl' },
+      h('b', {}, '¿Qué controla el rodillo?'),
+      h('div', { class: 'g-seg' }, [['erg', 'ERG del entreno'], ['sim', 'Pendiente de la ruta']].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(G.control === v), onclick: () => { G.control = v; renderGuide(true, true); } }, l))),
+      h('p', { class: 'g-help' }, G.control === 'erg'
+        ? 'El rodillo pone los vatios del entreno y la ruta avanza según tu velocidad. Puedes cambiarlo en el panel.'
+        : 'El rodillo sigue la pendiente de la ruta y el entreno solo te marca los vatios. Puedes cambiarlo en el panel.')) : null;
+    return gCard(4, combo ? 'Ahora, la ruta' : 'Elige una ruta', combo ? '2 de 2 · La ruta se recorre mientras haces el entreno.' : 'El rodillo cambiará la resistencia según la pendiente.',
+      chosen,
+      gChips(cats, G.rtCat, (id) => { G.rtCat = id; }),
+      h('div', { class: 'g-list' }, list.length ? list : h('p', { class: 'g-help' }, G.rtCat === 'mias' ? 'Aquí aparecen las rutas .gpx que cargues.' : 'No hay rutas aquí.')),
+      h('div', { class: 'g-links' }, gLink('Ver la biblioteca completa', () => { closeGuide(false); openRouteLibrary(); }), gLink('Cargar .gpx', () => el.file.click())),
+      ctl,
+      gFoot({ label: 'Empezar', onclick: () => finishGuide(), disabled: !G.rtPick, back: () => goGuide(G.wo ? 'workout' : 'mode'),
+        link: combo ? ['Saltar la ruta', () => { G.rt = false; finishGuide(); }] : ['Saltar y pedalear libre', () => { G.wo = false; G.rt = false; finishGuide(); }] }));
+  }
+
+  // Pinta la guía solo cuando cambia algo que se ve (estado de los aparatos, paso…); los datos en
+  // vivo se actualizan sin rehacerla. keepScroll conserva el desplazamiento al elegir de una lista.
+  function guideSig() {
+    const d = (x) => `${x.state}${x.choosing ? 'c' : ''}${x.auto ? 'a' : ''}${x.err ? 'e' : ''}${x.device ? x.device.name : ''}`;
+    return [G.step, d(T), d(H), STV.connected, STV.athlete, G.strava].join('|');
+  }
+  function renderGuide(force = false, keepScroll = false) {
+    if (guide.hidden) return;
+    if (T.auto) G.wasAuto = true;
+    if (G.step === 'connect' && G.wasAuto && T.state === 'on' && !G.autoDone) {
+      G.autoDone = true;
+      setTimeout(() => { if (!guide.hidden && G.step === 'connect' && T.state === 'on') goGuide('mode'); }, 1500);
+    }
+    const sig = guideSig();
+    if (force || sig !== G.sig) {
+      G.sig = sig;
+      const same = G.shown === G.step;
+      const oldCard = guide.querySelector('.g-card'), oldList = guide.querySelector('.g-list');
+      const cardTop = oldCard && same ? oldCard.scrollTop : 0, listTop = oldList && same ? oldList.scrollTop : 0;
+      if (G.splash) {
+        if (!guide.querySelector('.g-splash')) guide.replaceChildren(gSplash());
+        return;
+      }
+      const build = { welcome: gWelcome, profile: gProfile, accounts: gAccounts, connect: gConnect, mode: gMode, workout: gWorkout, route: gRoute }[G.step] || gConnect;
+      const card = build();
+      guide.replaceChildren(card);
+      G.shown = G.step;
+      if (same || keepScroll) {
+        card.scrollTop = cardTop;
+        const nl = card.querySelector('.g-list');
+        if (nl) nl.scrollTop = listTop;
+      }
+    }
+    for (const [node, dev] of G.live) {
+      const t = dev === T ? `${power3s()} W · ${Math.round(S.cadence)} rpm · ${comma(S.speed, 1)} km/h` : (S.hr ? `${S.hr} ppm` : 'Esperando pulso…');
+      if (node.textContent !== t) node.textContent = t;
+    }
+  }
+  function restoreStv() { if (el.stvHome && el.stvBox.parentNode !== el.stvHome) el.stvHome.append(el.stvBox); }
+  function goGuide(step) {
+    if (G.step === 'accounts' && step !== 'accounts') { restoreStv(); G.strava = false; }
+    G.step = step;
+    if (step === 'workout') loadMine().then(() => renderGuide(true, true));
+    if (step === 'route') loadMyRoutes().then(() => renderGuide(true, true));
+    renderGuide(true);
+  }
+  function openGuide(step = 'connect') {
+    if (pipFirst(() => openGuide(step))) return;
+    if (S.sheet) toggleSheet(false);
+    closeMenu();
+    if (!summary.hidden) closeSummary();
+    G.first = step === 'welcome';
+    G.wasAuto = false; G.autoDone = false; G.strava = false; G.shown = '';
+    G.wo = !!WO.segs; G.rt = !!R.ele;
+    G.woPick = WO.segs ? { name: WO.name, segs: WO.segs.map(({ start, ...x }) => x), events: WO.events } : null;
+    G.rtPick = R.ele ? { name: R.name, ele: R.ele, lat: R.lat, lon: R.lon, len: R.len, gain: R.gain, loop: R.loop } : null;
+    G.control = WO.erg === false ? 'sim' : 'erg';
+    G.step = step;
+    // La primera vez, el logo aparece animado antes de la bienvenida (se salta con un clic o Esc).
+    G.splash = step === 'welcome' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (G.splash) setTimeout(endSplash, 2300);
+    guide.hidden = false;
+    ro.classList.add('behind-guide');   // el panel de datos no se ve hasta acabar la guía
+    renderGuide(true);
+    Promise.all([loadMine(), loadMyRoutes()]).then(() => renderGuide(true, true));
+  }
+  function endSplash() {
+    if (!G.splash) return;
+    G.splash = false;
+    renderGuide(true);
+  }
+  // Logo de entrada: el círculo amarillo crece, la cara aparece y las letras entran una a una.
+  function gSplash() {
+    const L = globalThis.GW_LOGO;
+    const s = svgEl('svg', { viewBox: `0 0 ${L ? L.w : 72} ${L ? L.h : 72}`, class: 'g-splash-logo', role: 'img', 'aria-label': 'GrinWatt' });
+    if (L) {
+      s.append(svgEl('path', { d: L.circle, fill: L.yellow, class: 'sp-circle' }));
+      const face = svgEl('g', { class: 'sp-face' });
+      for (const d of L.face) face.append(svgEl('path', { d, fill: '#000' }));
+      s.append(face);
+      L.word.forEach((d, i) => { const w = svgEl('path', { d, fill: 'currentColor', class: 'sp-word' }); w.style.setProperty('--i', i); s.append(w); });
+    }
+    return h('div', { class: 'g-splash', onclick: endSplash }, s, h('p', { class: 'g-splash-tag' }, 'Tu rodillo, sobre YouTube'));
+  }
+  function closeGuide(done) {
+    if (guide.hidden) return;
+    G.splash = false;
+    restoreStv();
+    guide.hidden = true;
+    ro.classList.remove('behind-guide');
+    guide.replaceChildren();
+    G.live = [];
+    store.set({ ro_onboarded: true });
+    onMouseMove();     // que el panel se vea entero, con sus botones
+    render();
+  }
+  // Al terminar: carga lo elegido, quita lo que no, y deja «Grabar» resaltado unos segundos.
+  function finishGuide() {
+    const parts = [];
+    if (G.wo && G.woPick) { useWorkout(G.woPick.name, G.woPick.segs, G.woPick.events); parts.push(`entreno «${G.woPick.name}»`); }
+    else if (WO.segs) removeWorkout();
+    if (G.rt && G.rtPick) { usePresetRoute(G.rtPick); parts.push(`ruta «${G.rtPick.name}»`); }
+    else if (R.ele) removeRoute();
+    if (WO.segs && R.ele) setErgMode(G.control === 'erg');
+    closeGuide(true);
+    S.nudgeUntil = Date.now() + 15000;
+    setStatus(WO.segs ? `Listo: ${parts.join(' y ')}.` : `${parts.length ? `Listo: ${parts.join(' y ')}.` : 'Listo.'} Pulsa «Grabar» cuando empieces.`);
+    render();
+  }
+  // Un archivo cargado desde la guía queda elegido en su lista.
+  function guideAfterFile() {
+    if (guide.hidden) return;
+    if (G.step === 'workout' && WO.segs) {
+      G.woPick = { name: WO.name, segs: WO.segs.map(({ start, ...x }) => x), events: WO.events };
+      G.woCat = 'mios';
+      loadMine().then(() => renderGuide(true));
+    } else if (G.step === 'route' && R.ele) {
+      G.rtPick = { name: R.name, ele: R.ele, lat: R.lat, lon: R.lon, len: R.len, gain: R.gain, loop: R.loop };
+      G.rtCat = 'mias';
+      loadMyRoutes().then(() => renderGuide(true));
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -3628,7 +4120,7 @@
   async function init() {
     mount();
     await Promise.all([loadStyles(), loadFont()]);
-    const data = await store.get(['ro_session', 'ro_ftp', 'ro_pos2', 'ro_collapsed', 'ro_prefs', 'ro_workout', 'ro_route']);
+    const data = await store.get(['ro_session', 'ro_ftp', 'ro_pos2', 'ro_collapsed', 'ro_prefs', 'ro_workout', 'ro_route', 'ro_onboarded']);
     if (data.ro_ftp) { S.ftp = data.ro_ftp; el.ftp.value = String(S.ftp); }
     if (data.ro_collapsed) { S.collapsed = true; el.fold.replaceChildren(icon('plus')); el.fold.title = 'Desplegar'; }
     if (data.ro_pos2) S.pos = { ...S.pos, ...data.ro_pos2 };
@@ -3653,8 +4145,6 @@
       for (const x of saved) liveRecords(x[0], x[1], true);
       S.rec = 'paused';
       showPausedStatus(`Sesión recuperada (${fmtTime(saved.length)}). Pulsa Seguir para continuar o Finalizar para guardarla.`);
-    } else {
-      setStatus('Conecta el rodillo y la banda con sus iconos, a la derecha de la barra.');
     }
     if (!saved || !saved.length) loadLivePrior();
     applyPrefs();
@@ -3663,6 +4153,9 @@
     refreshStrava();
     tryAutoReconnect();
     host.style.visibility = 'visible';
+    // Guía de inicio: la primera vez desde la bienvenida; las siguientes, directa en «Conectar».
+    // Quien ya usaba GrinWatt antes de la v0.21 (tiene ajustes guardados) entra en «Conectar».
+    if (!saved || !saved.length) openGuide(data.ro_onboarded || data.ro_prefs || data.ro_ftp ? 'connect' : 'welcome');
     setInterval(tick, 500);
   }
 
@@ -3672,7 +4165,7 @@
     _internals: {
       S, T, H, C, WO, R, V, A, SUM, STV, LIB, openLibrary, openRouteLibrary, workoutTSS, uploadToStrava, parseGPX, loadRouteText, computeStats, openSummary, openHistory, fitnessSeries, parseIndoorBikeData, parseCyclingPower, parseZWO, parseErgMrc, loadWorkoutText,
       onIndoorBikeData, onCyclingPower, onHeartRate, onCpResponse, buildFIT, tick, render, applyPrefs, savePrefs, PHYS, physicsStep, VOICE, LIVE, liveRecords, loadLivePrior, renderShareCanvas, shareImage, speak,
-      usePresetRoute, useWorkout, presetSegs, spanishVoices, testVoice, buildRouteLibrary, buildLibrary
+      usePresetRoute, useWorkout, presetSegs, spanishVoices, testVoice, buildRouteLibrary, buildLibrary, G, openGuide, closeGuide, goGuide, openMenu, closeMenu
     }
   };
   init();

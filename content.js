@@ -1,4 +1,4 @@
-// GrinWatt v0.22.0
+// GrinWatt v0.22.1
 // Panel sobre YouTube con los datos del Wahoo KICKR y del pulsómetro,
 // ERG inteligente (<45 rpm), perfil de rutas por pendiente con aviso de rampas, W/kg,
 // hidratación por esfuerzo (kJ) y subida a Strava y Garmin Connect (FIT).
@@ -62,7 +62,7 @@
   ];
   const DEFAULT_PREFS = {
     layout: 'bar', size: 'm', scale: 1.0, tint: 0.48,
-    video: 'pause', refSpeed: 30, alerts: 'sound', water: 20, weight: 75, speedModel: 'physics', voice: true, lthr: 0, autohide: true, garmin: false,
+    video: 'off', refSpeed: 30, alerts: 'sound', water: 20, weight: 75, speedModel: 'physics', voice: true, lthr: 0, autohide: true, garmin: false,
     show: { time: true, dist: true, hr: true, cad: true, avg: true, speed: true, avgspd: true },
     metricsV: 2
   };
@@ -1285,9 +1285,6 @@
       row('Velocidad',
         segmented([['physics', 'Calculada'], ['trainer', 'Del rodillo']], () => S.prefs.speedModel || 'physics', (v) => { S.prefs.speedModel = v; }),
         h('p', { class: 'help' }, 'Calculada: con tu potencia, tu peso y la pendiente de la ruta. Subiendo vas más lento y bajando ruedas sin pedalear. Del rodillo: la que mide tu rodillo.')),
-      row('Vídeo',
-        segmented([['pause', 'Pausar al parar'], ['off', 'No tocar']], () => S.prefs.video, (v) => { S.prefs.video = v; }),
-        h('p', { class: 'help' }, 'El vídeo se para cuando dejas de pedalear y sigue cuando vuelves a pedalear.')),
       ((el.refRow = row('Velocidad del vídeo a 1x', h('div', { class: 'inline' }, (el.refSpeed = h('input', { type: 'number', min: '10', max: '60', step: '1', 'aria-label': 'Velocidad de referencia del vídeo en km/h' })), h('span', {}, 'km/h')))), null),   // v0.22: sin «seguirte», no se muestra
       row('Atajos de teclado',
         h('p', { class: 'help' }, 'Alt+P pausar · Alt+L vuelta · Alt+S saltar · Alt+↑/↓ intensidad ±5 % · Alt+V ventana flotante · Alt+H mostrar/ocultar.'))),
@@ -1534,7 +1531,7 @@
   function applyPrefs() {
     const p = S.prefs;
     p.layout = 'bar';   // desde la v0.19 solo hay barra horizontal
-    if (p.video === 'speed') p.video = 'pause';   // v0.22: se quitó «Pausar y seguirte»
+    p.video = 'off';   // v0.22.1: GrinWatt ya no pausa ni acelera el vídeo
     p.tint = typeof p.tint === 'number' && !isNaN(p.tint) ? clamp(p.tint, 0.1, 0.9) : DEFAULT_PREFS.tint;
     const sc = typeof p.scale === 'number' && !isNaN(p.scale) ? clamp(p.scale, 0.72, 1.55) : (SIZE_SCALES[p.size] || 1);
     p.scale = sc;

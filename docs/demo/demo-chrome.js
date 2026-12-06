@@ -7,6 +7,7 @@
   window.GW_DEMO_SHOT = shot;
   var mem = {
     ro_ftp: 280,
+    ro_onboarded: true,
     ro_prefs: shot
       ? { layout: 'bar', size: 'm', scale: 1, voice: false, autohide: shot === 'calm', video: 'off', water: 0, alerts: 'off', metricsV: 2 }
       : { layout: 'bar', size: 's', scale: 0.72, voice: false, autohide: true, video: 'off', water: 0, alerts: 'off', metricsV: 2 }

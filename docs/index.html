@@ -4,23 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GrinWatt · Entrena en tu rodillo viendo YouTube</title>
-<meta name="description" content="Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava. Gratis, para Google Chrome en ordenador.">
+<meta name="description" content="Extensión gratis para Google Chrome: tu rodillo inteligente y tu pulso encima de YouTube, con entrenos en ERG, rutas con pendiente y subida a Strava.">
 <meta name="theme-color" content="#0d0d0d">
 <link rel="icon" href="img/icono.png">
-<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="intertight.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:title" content="GrinWatt">
-<meta property="og:description" content="Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava.">
+<meta property="og:description" content="Tu rodillo y tu pulso encima de YouTube: entrenos, rutas y subida a Strava.">
 <meta property="og:image" content="https://svillanuevacarrasco-cmd.github.io/grinwatt/img/og.jpg">
+<script>
+  // La entrada con el logo animado sale una vez por visita, y nunca con «reducir movimiento».
+  (function () {
+    var d = document.documentElement, seen = false;
+    try { seen = sessionStorage.getItem('gw-intro') === '1'; } catch (e) { /* sin almacenamiento */ }
+    d.classList.add('js');
+    if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('intro');
+    else d.classList.add('ready');
+  })();
+</script>
 <style>
-  @font-face {
-    font-family: "Archivo Web";
-    src: url("archivo.woff2") format("woff2");
-    font-weight: 100 900;
-    font-stretch: 62% 125%;
-    font-display: swap;
-  }
-  /* Texto: Inter Tight (Google Fonts, licencia OFL), la más parecida a la Graphik de los números de la extensión */
   @font-face {
     font-family: "Inter Tight Web";
     src: url("intertight.woff2") format("woff2");
@@ -29,58 +30,81 @@
   }
   :root {
     --ink: #0d0d0d;
-    --paper: #efede6;
+    --ink-2: #17171a;
+    --cream: #f2eee6;
     --bone: #f6f5f0;
     --y: #ffd500;
-    --mute: #6f6d67;
-    --rule: rgba(13, 13, 13, .16);
-    --rule-dk: rgba(246, 245, 240, .16);
-    --pad: clamp(20px, 4.2vw, 64px);
-    --sans: "Archivo Web", "Helvetica Neue", Arial, sans-serif;
-    --text: "Inter Tight Web", "Helvetica Neue", Arial, sans-serif;
+    --logo-y: #ffce00;
+    --mute: #77746d;
+    --mute-dk: rgba(246, 245, 240, .55);
+    --line: rgba(13, 13, 13, .14);
+    --line-dk: rgba(246, 245, 240, .14);
+    --pad: clamp(20px, 4vw, 64px);
+    --font: "Inter Tight Web", "Helvetica Neue", Arial, sans-serif;
+    --ease: cubic-bezier(.2, .8, .2, 1);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.5 var(--text); -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 0; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 400 17px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
   a { color: inherit; }
-  img { display: block; max-width: 100%; }
+  img { display: block; max-width: 100%; height: auto; }
   ::selection { background: var(--y); color: var(--ink); }
+  .row { padding-left: var(--pad); padding-right: var(--pad); }
+  .dark { background: var(--ink); color: var(--bone); }
 
-  /* Piezas tipográficas */
-  .display { font-family: var(--text); font-weight: 600; line-height: .94; letter-spacing: -.045em; margin: 0; }
-  .hollow { color: var(--mute); }
-  .dark .hollow { color: rgba(246, 245, 240, .5); }
-  .label { font-size: 11px; line-height: 1.35; letter-spacing: .07em; text-transform: uppercase; font-weight: 500; margin: 0; }
-  .label.mute { color: var(--mute); }
-  .dark .label.mute { color: rgba(246, 245, 240, .5); }
+  /* Tipografía */
+  .xl { font-weight: 600; font-size: clamp(54px, 9.6vw, 164px); line-height: .9; letter-spacing: -.055em; margin: 0; }
+  .lg { font-weight: 600; font-size: clamp(40px, 6vw, 96px); line-height: .94; letter-spacing: -.05em; margin: 0; }
+  .md { font-weight: 600; font-size: clamp(24px, 2.4vw, 34px); line-height: 1.08; letter-spacing: -.03em; margin: 0; }
+  .label { font-size: 12px; line-height: 1.35; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; margin: 0; }
+  .mute { color: var(--mute); }
+  .dark .mute { color: var(--mute-dk); }
+  .y { color: var(--y); }
   .num { font-variant-numeric: tabular-nums; }
 
-  .dark { background: var(--ink); color: var(--bone); }
-  .row { padding-left: var(--pad); padding-right: var(--pad); }
-
-  /* Cabecera */
-  .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; padding-top: 20px; padding-bottom: 20px; }
-  .top img { height: 56px; width: auto; }
-  .top nav { display: flex; gap: 28px; }
-  .top nav a { text-decoration: none; font-size: 13px; color: rgba(246, 245, 240, .7); }
-  .top nav a:hover { color: var(--bone); }
-  .top .go { justify-self: end; }
-
-  .btn { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 14px; padding: 11px 16px; border-radius: 2px; background: var(--y); color: var(--ink); transition: background .15s; }
+  /* Botones */
+  .btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 18px; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 18px; border-radius: 999px; background: var(--y); color: var(--ink); transition: background .15s, transform .15s; }
   .btn:hover { background: #fff; }
-  .btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .btn:active { transform: scale(.98); }
+  .btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; flex: none; }
+  .btn.big { font-size: 18px; padding: 20px 28px; min-width: 300px; }
+  .btn.ink { background: var(--ink); color: var(--bone); }
+  .btn.ink:hover { background: #2a2a2e; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--y); outline-offset: 3px; }
+
+  /* Logo (las mismas piezas que en la extensión) */
+  .logo .lg-circle { fill: var(--logo-y); }
+  .logo .lg-face path { fill: var(--ink); }
+  .logo .lg-word { fill: currentColor; }
+
+  /* Entrada: el círculo crece, la cara gira y las letras entran una a una; luego el logo vuela a la cabecera */
+  .intro-layer { display: none; }
+  .intro .intro-layer { display: grid; position: fixed; inset: 0; z-index: 60; place-items: center; background: var(--ink); color: var(--bone); cursor: pointer; transition: background-color .7s var(--ease); }
+  .intro-layer .logo { width: min(560px, 74vw); height: auto; overflow: visible; transform-origin: 0 0; transition: transform .9s var(--ease); }
+  .intro-layer .lg-circle { transform-box: fill-box; transform-origin: center; animation: sp-pop .7s cubic-bezier(.34, 1.56, .64, 1) both; }
+  .intro-layer .lg-face { transform-box: fill-box; transform-origin: center; animation: sp-face .9s cubic-bezier(.34, 1.56, .64, 1) .35s both; }
+  .intro-layer .lg-word { animation: sp-word .45s var(--ease) calc(.75s + var(--i) * .06s) both; }
+  .intro-layer.fly { background-color: transparent; pointer-events: none; }
+  @keyframes sp-pop { from { transform: scale(0); } }
+  @keyframes sp-face { 0% { opacity: 0; transform: rotate(-120deg) scale(.6); } 100% { opacity: 1; transform: none; } }
+  @keyframes sp-word { from { opacity: 0; transform: translateX(-14px); } }
+  .intro .top .home { visibility: hidden; }
+
+  .js .rise { opacity: 0; }
+  .ready .rise { animation: rise 1s var(--ease) calc(var(--d, 0) * 90ms) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 
   /* Portada */
-  .meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; border-top: 1px solid var(--rule-dk); padding-top: 14px; margin-top: 8px; }
-  .hero h1 { font-size: clamp(52px, 9vw, 150px); max-width: 12ch; margin-top: clamp(48px, 7vw, 104px); }
-  .hero h1 .y { color: var(--y); }
-  .hero .under { display: grid; grid-template-columns: 5fr 4fr 3fr; gap: 24px; align-items: end; margin-top: clamp(32px, 4vw, 56px); padding-bottom: clamp(40px, 5vw, 72px); }
-  .hero .lede { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.4; max-width: 30ch; margin: 0; }
-  .hero .note { color: rgba(246, 245, 240, .6); font-size: 14px; max-width: 34ch; margin: 0; }
-  .dl { justify-self: end; display: grid; gap: 10px; text-align: right; }
-  .dl .btn { font-size: 17px; padding: 18px 22px; gap: 40px; justify-content: space-between; min-width: 260px; }
-  .dl .btn svg { width: 18px; height: 18px; }
-  .shot { position: relative; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 18px; padding-bottom: 18px; }
+  .top .home { display: block; color: var(--bone); }
+  .top .home svg { display: block; height: 52px; width: auto; }
+  .top nav { display: flex; gap: 30px; }
+  .top nav a { text-decoration: none; font-size: 14px; color: var(--mute-dk); transition: color .15s; }
+  .top nav a:hover { color: var(--bone); }
+  .hero h1 { margin-top: clamp(40px, 6vw, 96px); max-width: 11ch; }
+  .hero .under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 32px; margin-top: clamp(28px, 3.5vw, 52px); padding-bottom: clamp(36px, 4.5vw, 64px); }
+  .hero .lede { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.4; max-width: 34ch; margin: 0; color: rgba(246, 245, 240, .82); }
+  .dl { display: grid; gap: 10px; justify-items: end; }
   .stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
   .stage iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1200px; border: 0; transform-origin: 0 0; pointer-events: none; border-radius: 0 0 16px 16px; background: #000; }
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -97,160 +121,203 @@
   .scene .ring, .scene .crank { stroke: var(--y); }
   .scene .sig { stroke: var(--y); stroke-width: 2.5; stroke-dasharray: 2 14; animation: sig 1.1s linear infinite; }
   @keyframes sig { to { stroke-dashoffset: -32; } }
-  .scene text { fill: var(--bone); font-family: var(--text); }
+  .scene text { fill: var(--bone); font-family: var(--font); }
   .scene .sc-label { font-size: 17px; letter-spacing: .08em; font-weight: 600; fill: rgba(246, 245, 240, .6); }
   .scene .sc-y { fill: var(--y); }
   .scene .browser circle { fill: rgba(246, 245, 240, .25); }
   .scene .browser rect { fill: rgba(246, 245, 240, .08); }
   .scene .browser text { font-size: 15px; fill: rgba(246, 245, 240, .7); }
-  .scene .sc-big { font-family: var(--text); font-size: 72px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-  .scene .sc-u { font-family: var(--text); font-size: 24px; font-weight: 500; font-stretch: 100%; fill: rgba(246, 245, 240, .6); }
-  @media (prefers-reduced-motion: reduce) { .scene .sig { animation: none; } }
-  .cap { display: flex; justify-content: space-between; gap: 24px; padding-top: 12px; padding-bottom: 14px; }
+  .scene .sc-big { font-size: 72px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .scene .sc-u { font-size: 24px; font-weight: 500; fill: rgba(246, 245, 240, .6); }
+  .cap { display: flex; justify-content: space-between; gap: 24px; padding-top: 12px; padding-bottom: 16px; font-size: 12px; color: var(--mute-dk); }
+  .cap p { margin: 0; }
 
-  /* Cifras */
-  .facts { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--rule); }
-  .fact { padding: 28px 24px 32px 0; border-left: 1px solid var(--rule); padding-left: 20px; display: flex; flex-direction: column; gap: 48px; }
-  .fact:first-child { border-left: 0; padding-left: 0; }
-  .fact b { font-family: var(--text); font-weight: 600; font-size: clamp(52px, 5.4vw, 88px); line-height: .9; letter-spacing: -.045em; }
-  .fact b small { font-size: .45em; font-weight: 700; margin-left: .08em; }
-  .fact p { font-size: 14px; color: var(--mute); margin: 0; max-width: 24ch; }
+  /* Manifiesto: las palabras se encienden al bajar */
+  .manifesto { min-height: 100vh; display: grid; place-items: center; text-align: center; padding-top: 18vh; padding-bottom: 18vh; }
+  .manifesto .lg { max-width: 17ch; font-size: clamp(36px, 5.2vw, 84px); }
+  .manifesto .w { color: rgba(13, 13, 13, .16); transition: color .35s; }
+  .manifesto .w.on { color: var(--ink); }
+  .manifesto .w.on.mk { color: var(--ink); background: linear-gradient(transparent 62%, var(--y) 62%, var(--y) 92%, transparent 92%); }
+  .manifesto .sub { margin: 32px auto 0; max-width: 40ch; color: var(--mute); font-size: 16px; }
 
-  /* Encabezado de sección */
-  .head { display: grid; grid-template-columns: 3fr 9fr; gap: 24px; padding-top: clamp(72px, 9vw, 140px); padding-bottom: clamp(36px, 4vw, 56px); }
-  .head .display { font-size: clamp(44px, 6.4vw, 104px); }
-  .head .label + .label { margin-top: 4px; }
+  /* Qué hace: imagen fija a la izquierda y lista numerada a la derecha */
+  .feats { position: relative; height: 420vh; background: #fbfaf7; }
+  .pin { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: 7fr 5fr; gap: clamp(24px, 4vw, 72px); align-items: center; }
+  .media { position: relative; height: min(78vh, 760px); border-radius: 24px; background: var(--ink); overflow: hidden; }
+  .media figure { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: clamp(18px, 3vw, 48px); opacity: 0; transform: scale(1.04); transition: opacity .6s var(--ease), transform .9s var(--ease); }
+  .media figure.on { opacity: 1; transform: none; }
+  .media img { max-height: 100%; width: auto; object-fit: contain; border-radius: 14px; }
+  .flist { display: grid; gap: 0; }
+  .flist .label { margin-bottom: 18px; }
+  .flist ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .flist li { border-bottom: 1px solid var(--line); }
+  .flist button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 52px 1fr; padding: 18px 0; color: rgba(13, 13, 13, .3); transition: color .3s; }
+  .flist button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .flist .k { font-weight: 600; font-size: clamp(20px, 1.8vw, 26px); letter-spacing: -.03em; }
+  .flist li.on button { color: var(--ink); }
+  .flist .more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease); }
+  .flist .more > div { overflow: hidden; }
+  .flist li.on .more { grid-template-rows: 1fr; }
+  .flist .more p { margin: 0 0 22px 52px; color: #3c3b37; max-width: 40ch; }
+  .flist .m-only { display: none; }
 
-  /* Qué hace */
-  .feats { border-top: 1px solid var(--ink); }
-  .feat { border-bottom: 1px solid var(--rule); }
-  .feat summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 3fr 4fr 5fr; gap: 24px; padding: 22px 0 24px; align-items: baseline; position: relative; }
-  .feat summary::-webkit-details-marker { display: none; }
-  .feat summary::after { content: ""; position: absolute; right: 0; top: 30px; width: 14px; height: 14px; background: linear-gradient(var(--ink), var(--ink)) center / 14px 1.5px no-repeat, linear-gradient(var(--ink), var(--ink)) center / 1.5px 14px no-repeat; transition: transform .2s; }
-  .feat[open] summary::after { transform: rotate(45deg); }
-  .feat summary:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-  .feat summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-  .feat .k { font-weight: 600; font-size: 15px; letter-spacing: .02em; color: var(--mute); }
-  .feat h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 600; letter-spacing: -.025em; line-height: 1.1; margin: 0; }
-  .feat summary p { margin: 0; color: #3a3935; max-width: 46ch; padding-right: 40px; }
-  .feat ul { margin: 0 0 28px; padding: 0; list-style: none; display: grid; grid-template-columns: 3fr 4fr 5fr; column-gap: 24px; }
-  .feat li { grid-column: 3; padding: 9px 40px 9px 0; border-top: 1px solid var(--rule); font-size: 15px; color: #3a3935; }
-  .feat li b { color: var(--ink); font-weight: 600; }
+  /* Frases a pantalla completa */
+  .say { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; padding-top: clamp(48px, 7vw, 112px); padding-bottom: clamp(48px, 6vw, 96px); overflow: hidden; }
+  .say + .say { border-top: 1px solid var(--line-dk); }
+  .say .txt { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; align-items: end; }
+  .say .txt p { margin: 0; color: rgba(246, 245, 240, .72); max-width: 38ch; font-size: 18px; }
+  .say .art { display: grid; place-items: center; margin-top: clamp(32px, 5vw, 72px); }
+  .say .art picture { width: 100%; display: grid; place-items: center; }
+  .say .art img { transform: scale(var(--s, 1)) translateY(var(--ty, 0)); transition: transform .1s linear; border-radius: 16px; }
+  .say .art.wide img { width: 100%; }
+  .say .art.tall img { max-height: 70vh; width: auto; }
+  .voice { list-style: none; margin: clamp(32px, 5vw, 72px) 0 0; padding: 0; display: grid; gap: 14px; justify-items: start; align-content: center; }
+  .voice li { font-size: clamp(20px, 2.2vw, 32px); letter-spacing: -.02em; line-height: 1.2; padding: 14px 22px 16px; border-radius: 22px 22px 22px 6px; background: var(--ink-2); border: 1px solid var(--line-dk); opacity: .15; transform: translateY(16px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+  .voice li:nth-child(even) { margin-left: clamp(24px, 12vw, 200px); }
+  .voice li.on { opacity: 1; transform: none; }
+  .voice li b { color: var(--y); font-weight: 600; }
 
-  .plates { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; padding-top: clamp(56px, 7vw, 112px); padding-bottom: clamp(72px, 9vw, 140px); }
-  .plates figure { margin: 0; }
-  .plates figcaption { display: flex; gap: 16px; padding-top: 10px; font-size: 13px; color: var(--mute); }
-  .plates figcaption .label { color: var(--ink); flex: none; padding-top: 2px; }
-  .plates img { width: 100%; height: auto; }
-  .p1 { grid-column: 1 / span 7; align-self: start; }
-  .p3 { grid-column: 9 / span 4; margin-top: 22% !important; }
-  .p2 { grid-column: 1 / span 12; margin-top: clamp(16px, 3vw, 48px) !important; }
-  .p2 + .aside { grid-column: 8 / span 5; }
-  .aside p { font-size: clamp(20px, 1.7vw, 26px); line-height: 1.25; letter-spacing: -.01em; margin: 0; }
-  .aside .label { margin-bottom: 14px; }
+  /* Gratis */
+  .free { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(24px, 4vw, 72px); align-items: end; padding-top: clamp(72px, 10vw, 160px); padding-bottom: clamp(72px, 10vw, 160px); }
+  .free .giant { font-weight: 600; font-size: clamp(180px, 30vw, 500px); line-height: .78; letter-spacing: -.07em; margin: clamp(24px, 3vw, 48px) 0 0; }
+  .free .giant span { color: var(--y); -webkit-text-stroke: 0; }
+  .free ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  .free li { display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); font-size: clamp(18px, 1.6vw, 22px); letter-spacing: -.01em; }
+  .free li span { color: var(--mute); font-size: 15px; }
 
-  /* Instalar */
-  .install .head .display { color: var(--bone); }
-  .install .head .display .y { color: var(--y); }
-  .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; border-top: 1px solid var(--bone); }
-  .steps li { counter-increment: s; display: grid; grid-template-columns: 3fr 4fr 5fr; gap: 24px; padding: 26px 0 30px; border-bottom: 1px solid var(--rule-dk); align-items: start; }
-  .steps li::before { content: counter(s, decimal-leading-zero); font-family: var(--text); font-weight: 600; letter-spacing: -.04em; font-size: clamp(56px, 5.6vw, 92px); line-height: .85; color: var(--y); }
-  .steps h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 600; letter-spacing: -.01em; line-height: 1.1; margin: 0; }
-  .steps p { margin: 0; color: rgba(246, 245, 240, .72); max-width: 48ch; }
-  .steps a { color: var(--y); }
-  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .9em; background: rgba(246, 245, 240, .1); padding: 2px 6px; border-radius: 2px; color: var(--bone); }
-  .warn { display: grid; grid-template-columns: 3fr 9fr; gap: 24px; margin-top: 48px; padding: 22px 24px; background: var(--y); color: var(--ink); margin-bottom: clamp(72px, 9vw, 140px); }
-  .warn p { margin: 0; font-size: 17px; max-width: 70ch; }
-  .warn code { background: rgba(13, 13, 13, .1); color: var(--ink); }
+  /* Instalar: un paso cada vez */
+  .install { position: relative; height: 380vh; }
+  .install .pin { grid-template-columns: 5fr 7fr; grid-template-rows: auto 1fr auto; align-items: stretch; padding-top: clamp(40px, 6vh, 72px); padding-bottom: clamp(28px, 5vh, 56px); }
+  .install .head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+  .steps { grid-column: 1 / -1; position: relative; }
+  .step { position: absolute; inset: 0; display: grid; grid-template-columns: 5fr 7fr; gap: clamp(24px, 4vw, 72px); align-items: center; opacity: 0; transform: translateY(24px); transition: opacity .5s var(--ease), transform .6s var(--ease); pointer-events: none; }
+  .step.on { opacity: 1; transform: none; pointer-events: auto; }
+  .step .n { font-weight: 600; font-size: clamp(140px, 22vw, 360px); line-height: .8; letter-spacing: -.07em; color: var(--y); }
+  .step h3 { margin: 0 0 16px; }
+  .step p { margin: 0; color: rgba(246, 245, 240, .75); max-width: 44ch; font-size: 19px; }
+  .step a { color: var(--y); }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .9em; background: rgba(246, 245, 240, .1); padding: 2px 7px; border-radius: 6px; color: var(--bone); }
+  .dots { grid-column: 1 / -1; display: flex; justify-content: center; gap: 10px; }
+  .dots button { all: unset; cursor: pointer; font: 600 13px/1 var(--font); color: var(--mute-dk); width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-dk); display: grid; place-items: center; transition: background .2s, color .2s; }
+  .dots button.on { background: var(--y); color: var(--ink); border-color: var(--y); }
+  .dots button:focus-visible { outline: 2px solid var(--y); outline-offset: 2px; }
+  .update { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(24px, 4vw, 72px); padding-top: 28px; padding-bottom: clamp(56px, 8vw, 120px); }
+  .update .box { background: var(--y); color: var(--ink); border-radius: 20px; padding: 24px 28px; display: grid; gap: 8px; }
+  .update .box p { margin: 0; font-size: 17px; }
+  .update code { background: rgba(13, 13, 13, .1); color: var(--ink); }
 
   /* Preguntas */
-  .faq { display: grid; grid-template-columns: 3fr 9fr; gap: 24px; padding-bottom: clamp(72px, 9vw, 140px); }
+  .faq { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(24px, 4vw, 72px); padding-top: clamp(72px, 9vw, 140px); padding-bottom: clamp(72px, 9vw, 140px); }
   .faq dl { margin: 0; border-top: 1px solid var(--ink); }
-  .faq dl div { display: grid; grid-template-columns: 4fr 5fr; gap: 24px; padding: 22px 0 26px; border-bottom: 1px solid var(--rule); }
-  .faq dt { font-size: clamp(20px, 1.7vw, 24px); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; }
-  .faq dd { margin: 0; color: #3a3935; }
+  .faq dl div { padding: 22px 0 24px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+  .faq dt { font-weight: 600; font-size: clamp(20px, 1.7vw, 24px); letter-spacing: -.02em; }
+  .faq dd { margin: 0; color: #3c3b37; max-width: 60ch; }
 
-  /* Pie */
-  .foot { padding-top: 40px; overflow: hidden; }
-  .foot .cols { display: grid; grid-template-columns: 3fr 4fr 3fr 2fr; gap: 24px; align-items: start; }
+  /* Cierre */
+  .cta { background: var(--y); color: var(--ink); padding-top: clamp(64px, 9vw, 140px); padding-bottom: clamp(56px, 7vw, 110px); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 32px; }
+  .cta .xl { max-width: 9ch; }
+  .cta .dl .label { color: rgba(13, 13, 13, .6); }
+  .foot { padding-top: 48px; overflow: hidden; }
+  .foot .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
   .foot .cols p { margin: 0; font-size: 14px; }
   .foot .cols a { text-decoration: none; }
   .foot .cols a:hover { color: var(--y); }
   .foot .cols .label { margin-bottom: 10px; }
-  .foot .big { display: block; width: min(100%, 880px); height: auto; margin: clamp(56px, 8vw, 120px) 0 0; padding-bottom: clamp(24px, 3vw, 48px); }
+  .foot .big { display: block; width: 100%; height: auto; margin-top: clamp(56px, 8vw, 120px); padding-bottom: clamp(20px, 3vw, 40px); color: var(--bone); }
 
-  @media (max-width: 1000px) {
-    .top { grid-template-columns: auto 1fr; }
+  @media (max-width: 900px) {
     .top nav { display: none; }
-    .meta { grid-template-columns: 1fr 1fr; row-gap: 12px; }
-    .hero .under { grid-template-columns: 1fr 1fr; }
-    .hero .note { display: none; }
-    .facts { grid-template-columns: 1fr 1fr; }
-    .fact:nth-child(3) { border-left: 0; padding-left: 0; }
-    .fact:nth-child(n+3) { border-top: 1px solid var(--rule); }
-    .head, .faq, .warn { grid-template-columns: 1fr; }
-    .feat summary, .feat ul, .steps li { grid-template-columns: 1fr 2fr; }
-    .feat summary p, .feat li, .steps li > div { grid-column: 2; }
-    .steps li { grid-template-columns: 120px 1fr; row-gap: 10px; }
-    .feat summary { row-gap: 10px; }
-    .foot .cols { grid-template-columns: 1fr 1fr; row-gap: 32px; }
+    .hero .under { flex-direction: column; align-items: stretch; }
+    .dl { justify-items: stretch; }
+    .btn.big { min-width: 0; width: 100%; }
+    .cap { flex-direction: column; gap: 4px; }
+    .feats, .install { height: auto; }
+    .pin, .install .pin { position: static; height: auto; display: block; padding-top: 72px; padding-bottom: 72px; }
+    .media { display: none; }
+    .flist button { cursor: default; color: var(--ink); }
+    .flist .more { grid-template-rows: 1fr; }
+    .flist .m-only { display: block; margin: 0 0 24px; border-radius: 16px; background: var(--ink); padding: 14px; }
+    .flist .m-only img { border-radius: 10px; }
+    .say { min-height: 0; }
+    .say .txt, .free, .update, .faq { grid-template-columns: 1fr; }
+    .say .art img { transform: none; }
+    .say .art.tall img { max-height: none; width: 100%; max-width: 520px; }
+    .voice li { opacity: 1; transform: none; }
+    .install .head { margin-bottom: 32px; }
+    .step { position: static; opacity: 1; transform: none; grid-template-columns: 88px 1fr; gap: 16px; padding: 22px 0; border-top: 1px solid var(--line-dk); pointer-events: auto; }
+    .step .n { font-size: 64px; }
+    .dots { display: none; }
+    .foot .cols { grid-template-columns: 1fr 1fr; row-gap: 28px; }
   }
-  @media (max-width: 640px) {
+  @media (max-width: 560px) {
     body { font-size: 16px; }
-    .top img { height: 44px; }
-    .meta { grid-template-columns: 1fr; gap: 6px; }
-    .meta .label:nth-child(n+3) { display: none; }
-    .hero h1 { font-size: 15vw; }
-    .hero .under { grid-template-columns: 1fr; gap: 28px; }
-    .dl { justify-self: stretch; text-align: left; }
-    .dl .btn { min-width: 0; width: 100%; }
-    .cap { flex-direction: column; gap: 6px; }
-    .fact { gap: 28px; padding-right: 12px; }
-    .feat summary, .feat ul { grid-template-columns: 1fr; gap: 8px; }
-    .feat summary p, .feat li { grid-column: auto; }
-    .steps li { grid-template-columns: 64px 1fr; gap: 16px; }
-    .steps li::before { font-size: 52px; }
+    .top .home svg { height: 42px; }
+    .top .btn { padding: 10px 14px; font-size: 14px; }
+    .xl { font-size: 15vw; }
     code { word-break: break-all; }
-    .faq dl div { grid-template-columns: 1fr; gap: 8px; }
-    .plates { grid-template-columns: 1fr; gap: 40px; }
-    .p1, .p2, .p3, .p2 + .aside { grid-column: auto; margin-top: 0 !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .scene .sig { animation: none; }
+    .ready .rise { animation: none; opacity: 1; }
+    .manifesto .w { color: var(--ink); transition: none; }
+    .media figure, .step, .voice li, .flist .more { transition: none; }
+    .voice li { opacity: 1; transform: none; }
+    .say .art img { transform: none; }
   }
 </style>
 </head>
 <body>
 
+  <div class="intro-layer" id="intro" aria-hidden="true">
+    <svg class="logo" viewBox="0 0 179 72">
+<path class="lg-circle" d="M35.9314 72C55.7758 72 71.8629 55.8823 71.8629 36C71.8629 16.1178 55.7758 0 35.9314 0C16.087 0 0 16.1178 0 36C0 55.8823 16.087 72 35.9314 72Z"/>
+<g class="lg-face"><path d="M14.678 26.7452L12.7419 26.1078C16.0377 16.0499 25.3553 9.29166 35.9314 9.29166C45.9311 9.29166 54.8124 15.2951 58.5628 24.5845L56.675 25.3507C53.2346 16.8368 45.0952 11.335 35.9314 11.335C26.2395 11.335 17.7005 17.5271 14.678 26.7475V26.7452Z"/><path d="M50.1892 23.2499L50.7174 21.9198L57.2538 24.5292L59.3759 17.8056L60.7355 18.2382L58.1518 26.4253L50.1892 23.2499Z"/><path d="M35.9314 62.7129C25.9294 62.7129 17.0459 56.7118 13.2977 47.4224L15.1902 46.6562C18.626 55.1678 26.7677 60.6696 35.9337 60.6696C45.6234 60.6696 54.1647 54.4775 57.1871 45.2571L59.1232 45.8945C55.8252 55.9524 46.5076 62.7129 35.9337 62.7129H35.9314Z"/><path d="M21.676 48.7524L21.1478 50.0825L14.6091 47.4731L12.4893 54.1967L11.1274 53.7641L13.7111 45.577L21.676 48.7524Z"/><path d="M36.6526 27.2698C33.977 27.2698 33.265 32.8361 33.265 36.1243C33.265 39.4125 33.977 44.9787 36.6526 44.9787C39.3282 44.9787 40.0402 39.4125 40.0402 36.1243C40.0402 32.8361 39.3282 27.2698 36.6526 27.2698Z"/><path d="M49.8056 27.2698C47.13 27.2698 46.418 32.8361 46.418 36.1243C46.418 39.4125 47.13 44.9787 49.8056 44.9787C52.4812 44.9787 53.1932 39.4125 53.1932 36.1243C53.1932 32.8361 52.4812 27.2698 49.8056 27.2698Z"/></g>
+<path class="lg-word" style="--i:0" d="M88.2059 24.0161C88.2059 15.5045 94.152 8.6934 102.464 8.73251C108.153 8.73251 112.992 11.434 113.359 17.5778H108.447C108.15 14.209 105.787 12.619 102.278 12.619C96.6255 12.619 93.3022 17.801 93.3022 23.9793C93.3022 28.9013 95.7781 32.0468 100.764 32.0468C105.27 32.0468 107.56 29.2349 108.226 25.3852H101.577L102.167 21.6851H113.655C112.953 31.4186 108.447 35.8965 100.654 35.8965C92.8613 35.8965 88.2059 31.1218 88.2059 24.0161Z"/>
+<path class="lg-word" style="--i:1" d="M117.61 9.06386H126.292C131.611 9.06386 135.047 11.5421 134.971 16.0959C134.971 20.7601 131.942 23.3856 127.989 24.0897L133.898 35.526H128.765L123.262 24.8307H120.013L118.35 35.526H113.437L117.61 9.06616V9.06386ZM124.627 21.3147C128.246 21.3147 130.129 19.7615 130.129 16.4664C130.166 13.9881 128.616 12.8767 125.77 12.8767H121.928L120.562 21.3147H124.624H124.627Z"/>
+<path class="lg-word" style="--i:2" d="M138.82 9.06386H143.769L139.596 35.5237H134.647L138.82 9.06386Z"/>
+<path class="lg-word" style="--i:3" d="M147.221 9.06386H153.094L161.146 28.1971L164.175 9.06386H168.681L164.508 35.5237H159.412L150.731 15.2422L147.554 35.5237H143.048L147.221 9.06386Z"/>
+<path class="lg-word" style="--i:4" d="M89.2028 38.3149H94.1888L95.7023 58.0027L103.865 38.3149H107.631L109.958 58.1131L117.677 38.3149H122.256L111.508 64.7747H106.779L104.563 45.8255L96.474 64.7747H91.7084L89.1959 38.3149H89.2028Z"/>
+<path class="lg-word" style="--i:5" d="M133.154 58.2259H123.069L119.967 64.777H115.238L128.239 38.3172H134.665L139.208 64.777H134.222L133.152 58.2259H133.154ZM124.769 54.6362H132.601L130.644 42.3486L124.771 54.6362H124.769Z"/>
+<path class="lg-word" style="--i:6" d="M145.699 42.2013H138.347L138.974 38.3149H158.624L157.958 42.2013H150.646L147.1 64.777H142.15L145.696 42.2013H145.699Z"/>
+<path class="lg-word" style="--i:7" d="M165.138 42.2013H157.786L158.413 38.3149H178.063L177.397 42.2013H170.085L166.539 64.777H161.589L165.135 42.2013H165.138Z"/>
+    </svg>
+  </div>
+
   <div class="dark hero">
     <header class="top row">
-      <a href="./" aria-label="GrinWatt, inicio"><img src="img/logo.svg" alt="GrinWatt" width="139" height="56"></a>
+      <a class="home" href="./" aria-label="GrinWatt, inicio"><svg class="logo" viewBox="0 0 179 72" role="img" aria-label="GrinWatt">
+<path class="lg-circle" d="M35.9314 72C55.7758 72 71.8629 55.8823 71.8629 36C71.8629 16.1178 55.7758 0 35.9314 0C16.087 0 0 16.1178 0 36C0 55.8823 16.087 72 35.9314 72Z"/>
+<g class="lg-face"><path d="M14.678 26.7452L12.7419 26.1078C16.0377 16.0499 25.3553 9.29166 35.9314 9.29166C45.9311 9.29166 54.8124 15.2951 58.5628 24.5845L56.675 25.3507C53.2346 16.8368 45.0952 11.335 35.9314 11.335C26.2395 11.335 17.7005 17.5271 14.678 26.7475V26.7452Z"/><path d="M50.1892 23.2499L50.7174 21.9198L57.2538 24.5292L59.3759 17.8056L60.7355 18.2382L58.1518 26.4253L50.1892 23.2499Z"/><path d="M35.9314 62.7129C25.9294 62.7129 17.0459 56.7118 13.2977 47.4224L15.1902 46.6562C18.626 55.1678 26.7677 60.6696 35.9337 60.6696C45.6234 60.6696 54.1647 54.4775 57.1871 45.2571L59.1232 45.8945C55.8252 55.9524 46.5076 62.7129 35.9337 62.7129H35.9314Z"/><path d="M21.676 48.7524L21.1478 50.0825L14.6091 47.4731L12.4893 54.1967L11.1274 53.7641L13.7111 45.577L21.676 48.7524Z"/><path d="M36.6526 27.2698C33.977 27.2698 33.265 32.8361 33.265 36.1243C33.265 39.4125 33.977 44.9787 36.6526 44.9787C39.3282 44.9787 40.0402 39.4125 40.0402 36.1243C40.0402 32.8361 39.3282 27.2698 36.6526 27.2698Z"/><path d="M49.8056 27.2698C47.13 27.2698 46.418 32.8361 46.418 36.1243C46.418 39.4125 47.13 44.9787 49.8056 44.9787C52.4812 44.9787 53.1932 39.4125 53.1932 36.1243C53.1932 32.8361 52.4812 27.2698 49.8056 27.2698Z"/></g>
+<path class="lg-word" style="--i:0" d="M88.2059 24.0161C88.2059 15.5045 94.152 8.6934 102.464 8.73251C108.153 8.73251 112.992 11.434 113.359 17.5778H108.447C108.15 14.209 105.787 12.619 102.278 12.619C96.6255 12.619 93.3022 17.801 93.3022 23.9793C93.3022 28.9013 95.7781 32.0468 100.764 32.0468C105.27 32.0468 107.56 29.2349 108.226 25.3852H101.577L102.167 21.6851H113.655C112.953 31.4186 108.447 35.8965 100.654 35.8965C92.8613 35.8965 88.2059 31.1218 88.2059 24.0161Z"/>
+<path class="lg-word" style="--i:1" d="M117.61 9.06386H126.292C131.611 9.06386 135.047 11.5421 134.971 16.0959C134.971 20.7601 131.942 23.3856 127.989 24.0897L133.898 35.526H128.765L123.262 24.8307H120.013L118.35 35.526H113.437L117.61 9.06616V9.06386ZM124.627 21.3147C128.246 21.3147 130.129 19.7615 130.129 16.4664C130.166 13.9881 128.616 12.8767 125.77 12.8767H121.928L120.562 21.3147H124.624H124.627Z"/>
+<path class="lg-word" style="--i:2" d="M138.82 9.06386H143.769L139.596 35.5237H134.647L138.82 9.06386Z"/>
+<path class="lg-word" style="--i:3" d="M147.221 9.06386H153.094L161.146 28.1971L164.175 9.06386H168.681L164.508 35.5237H159.412L150.731 15.2422L147.554 35.5237H143.048L147.221 9.06386Z"/>
+<path class="lg-word" style="--i:4" d="M89.2028 38.3149H94.1888L95.7023 58.0027L103.865 38.3149H107.631L109.958 58.1131L117.677 38.3149H122.256L111.508 64.7747H106.779L104.563 45.8255L96.474 64.7747H91.7084L89.1959 38.3149H89.2028Z"/>
+<path class="lg-word" style="--i:5" d="M133.154 58.2259H123.069L119.967 64.777H115.238L128.239 38.3172H134.665L139.208 64.777H134.222L133.152 58.2259H133.154ZM124.769 54.6362H132.601L130.644 42.3486L124.771 54.6362H124.769Z"/>
+<path class="lg-word" style="--i:6" d="M145.699 42.2013H138.347L138.974 38.3149H158.624L157.958 42.2013H150.646L147.1 64.777H142.15L145.696 42.2013H145.699Z"/>
+<path class="lg-word" style="--i:7" d="M165.138 42.2013H157.786L158.413 38.3149H178.063L177.397 42.2013H170.085L166.539 64.777H161.589L165.135 42.2013H165.138Z"/>
+      </svg></a>
       <nav aria-label="Secciones">
         <a href="#que-hace">Qué hace</a>
         <a href="#instalar">Cómo instalarla</a>
         <a href="#preguntas">Preguntas</a>
       </nav>
-      <a class="btn go" href="grinwatt.zip" download>Descargar<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M2 14.5h12"/></svg></a>
+      <a class="btn" href="grinwatt.zip" download>Descargar<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M2 14.5h12"/></svg></a>
     </header>
 
     <div class="row">
-      <div class="meta">
-        <p class="label">Extensión para Google Chrome</p>
-        <p class="label mute">Ordenador con Bluetooth</p>
-        <p class="label mute">Rodillos inteligentes y bandas de pulso</p>
-        <p class="label mute num">Versión 0.22.0</p>
-      </div>
-
-      <h1 class="display">Entrena en tu <span class="y">rodillo</span> viendo <span class="hollow">YouTube</span></h1>
-
+      <h1 class="xl rise" style="--d:1">Entrena en tu <span class="y">rodillo</span> viendo YouTube</h1>
       <div class="under">
-        <p class="lede">Pones cualquier vídeo y GrinWatt pinta encima tus vatios, tu pulso y tu velocidad.</p>
-        <p class="note">Entrenos en ERG, rutas con pendiente y la sesión directa a Strava. Gratis, sin cuentas y sin anuncios.</p>
-        <div class="dl">
-          <a class="btn" href="grinwatt.zip" download>Descargar GrinWatt<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M2 14.5h12"/></svg></a>
-          <p class="label mute num">Archivo .zip · 223 KB · <a href="#instalar">Cómo instalarla</a></p>
+        <p class="lede rise" style="--d:3">Una extensión gratis para Google Chrome. Conecta tu rodillo inteligente y tu banda de pulso por Bluetooth, y pon el vídeo que quieras.</p>
+        <div class="dl rise" style="--d:4">
+          <a class="btn big" href="grinwatt.zip" download>Descargar GrinWatt 0.22.1<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M2 14.5h12"/></svg></a>
+          <p class="label mute num">Versión 0.22.1 · .zip · 210 KB · Chrome de ordenador</p>
         </div>
       </div>
     </div>
 
-    <figure class="shot row" style="margin:0">
+    <figure class="row rise" style="margin:0;--d:5">
       <div class="stage" id="demo">
         <svg class="scene" viewBox="0 0 1600 900" aria-hidden="true">
           <g class="ln">
@@ -298,90 +365,143 @@
         </svg>
         <iframe src="demo/" width="1920" height="1200" title="Demostración de GrinWatt encima de un vídeo de YouTube, siguiendo una ruta y marcando vatios" allow="autoplay; encrypted-media" tabindex="-1"></iframe>
       </div>
-      <figcaption class="cap"><span class="label">Fig. 01 — Tú pedaleas; tu rodillo manda los vatios por Bluetooth y GrinWatt los pinta sobre el vídeo (datos de ejemplo)</span><span class="label mute">Vídeo: <a href="https://www.youtube.com/watch?v=aqz-KE-bpKQ">Big Buck Bunny</a>, © Blender Foundation, CC BY 3.0</span></figcaption>
+      <figcaption class="cap"><p>Tú pedaleas, el rodillo manda los vatios por Bluetooth y GrinWatt los pinta sobre el vídeo. Datos de ejemplo.</p><p>Vídeo: <a href="https://www.youtube.com/watch?v=aqz-KE-bpKQ">Big Buck Bunny</a>, © Blender Foundation, CC BY 3.0</p></figcaption>
     </figure>
   </div>
 
   <main>
-    <div class="row">
-      <div class="facts">
-        <div class="fact"><b class="num">0<small>€</small></b><p>Es gratis. Sin cuentas, sin suscripción y sin anuncios.</p></div>
-        <div class="fact"><b class="num">5</b><p>Datos en directo: vatios, pulso, cadencia, velocidad y zonas.</p></div>
-        <div class="fact"><b class="num">2<small>min</small></b><p>Lo que tardas en instalarla, en cinco pasos.</p></div>
-        <div class="fact"><b class="num">100<small>%</small></b><p>Local. Tus datos solo salen si subes una actividad a Strava.</p></div>
+    <section class="manifesto row" aria-label="Qué es GrinWatt">
+      <div>
+        <h2 class="lg" data-words>Pones cualquier vídeo y GrinWatt pinta encima tus vatios, tu pulso y tu velocidad.</h2>
+        <p class="sub">El vídeo sigue siendo lo importante: la barra solo crece cuando la necesitas.</p>
       </div>
+    </section>
+
+    <section id="que-hace" class="feats" data-pin="4">
+      <div class="pin row">
+        <div class="media" aria-hidden="true">
+          <figure class="on"><picture><source srcset="img/barra.webp" type="image/webp"><img src="img/barra.jpg" alt="" width="2000" height="474" loading="lazy" decoding="async"></picture></figure>
+          <figure><picture><source srcset="img/entrenos.webp" type="image/webp"><img src="img/entrenos.jpg" alt="" width="2000" height="1724" loading="lazy" decoding="async"></picture></figure>
+          <figure><picture><source srcset="img/rutas.webp" type="image/webp"><img src="img/rutas.jpg" alt="" width="2000" height="1040" loading="lazy" decoding="async"></picture></figure>
+          <figure><picture><source srcset="img/resumen-sesion.webp" type="image/webp"><img src="img/resumen-sesion.jpg" alt="" width="2000" height="1724" loading="lazy" decoding="async"></picture></figure>
+        </div>
+        <div class="flist">
+          <p class="label mute">Qué hace</p>
+          <ol>
+            <li class="on"><button type="button"><span class="k num">01.</span><span class="md">Tus datos en directo</span></button>
+              <div class="more"><div><p>Vatios, pulso, cadencia, velocidad y zona de potencia en una barra encima del vídeo. Eliges qué datos ver, su tamaño y dónde va.</p>
+              <picture class="m-only"><source srcset="img/barra.webp" type="image/webp"><img src="img/barra.jpg" alt="La barra de GrinWatt con vatios, tiempo, distancia, pulso, cadencia y velocidad" width="2000" height="474" loading="lazy" decoding="async"></picture></div></div></li>
+            <li><button type="button"><span class="k num">02.</span><span class="md">Entrenos en modo ERG</span></button>
+              <div class="more"><div><p>26 entrenos listos, de rodaje a VO2 máx., o los tuyos en .zwo, .erg o .mrc. El rodillo pone la fuerza de cada intervalo.</p>
+              <picture class="m-only"><source srcset="img/entrenos.webp" type="image/webp"><img src="img/entrenos.jpg" alt="Biblioteca de entrenos de GrinWatt" width="2000" height="1724" loading="lazy" decoding="async"></picture></div></div></li>
+            <li><button type="button"><span class="k num">03.</span><span class="md">Rutas con pendiente</span></button>
+              <div class="more"><div><p>Rutas reales por el Garraf, Collserola y Montjuïc, y cuatro Caras que dibujan una cara en el mapa. También tu propia ruta en .gpx.</p>
+              <picture class="m-only"><source srcset="img/rutas.webp" type="image/webp"><img src="img/rutas.jpg" alt="Biblioteca de rutas de GrinWatt, categoría Caras" width="2000" height="1040" loading="lazy" decoding="async"></picture></div></div></li>
+            <li><button type="button"><span class="k num">04.</span><span class="md">Resumen y Strava</span></button>
+              <div class="more"><div><p>Al terminar ves tus zonas, tus mejores potencias y tus récords. La actividad sube a Strava con su mapa, o a Garmin Connect (en pruebas).</p>
+              <picture class="m-only"><source srcset="img/resumen-sesion.webp" type="image/webp"><img src="img/resumen-sesion.jpg" alt="Resumen de la sesión con potencia, pulso, zonas y récords" width="2000" height="1724" loading="lazy" decoding="async"></picture></div></div></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <div class="dark">
+      <section class="say row" data-grow>
+        <div class="txt"><h2 class="xl">Te guía desde el primer día</h2><p>La primera vez te pide tu peso y tu FTP, te ayuda a conectar el rodillo y te deja elegir entreno, ruta o los dos a la vez.</p></div>
+        <div class="art tall"><picture><source srcset="img/guia.webp" type="image/webp"><img src="img/guia.jpg" alt="Guía de inicio de GrinWatt: elegir entre libre, entreno y ruta" width="1168" height="1438" loading="lazy" decoding="async"></picture></div>
+      </section>
+      <section class="say row" data-grow>
+        <div class="txt"><h2 class="xl">Sin ratón, una sola línea</h2><p>Mientras pedaleas, la barra se encoge para que veas el vídeo. Mueves el ratón y vuelve entera, con botones grandes y con nombre.</p></div>
+        <div class="art wide"><picture><source srcset="img/barra-compacta.webp" type="image/webp"><img src="img/barra-compacta.jpg" alt="La barra de GrinWatt reducida a una línea" width="2000" height="182" loading="lazy" decoding="async"></picture></div>
+      </section>
+      <section class="say row" data-voice>
+        <div class="txt"><h2 class="xl">Una voz que te acompaña</h2><p>Te avisa en español de cada cambio de intervalo, de tus récords y de cuándo beber. Puedes quitarla cuando quieras.</p></div>
+        <ul class="voice" aria-label="Ejemplos de avisos por voz">
+          <li>Vamos allá. Empezamos con <b>10 minutos suaves</b>.</li>
+          <li>Cambio: <b>5 minutos a 300 vatios</b>.</li>
+          <li>Toca un traguito de agua.</li>
+          <li>¡Récord! <b>341 vatios en 5 minutos</b>. Qué piernas.</li>
+          <li>Entreno completado. Buen trabajo, de verdad.</li>
+        </ul>
+      </section>
     </div>
 
-    <section id="que-hace" class="row">
-      <div class="head">
-        <div><p class="label">Qué hace</p><p class="label mute num">(01 — 08) · Pulsa para ver más</p></div>
-        <h2 class="display">Todo encima de <span class="hollow">cualquier vídeo</span></h2>
+    <section class="free row" aria-label="Precio">
+      <div>
+        <h2 class="lg">Sin letra pequeña</h2>
+        <p class="giant num" aria-label="Cero euros">0<span>€</span></p>
       </div>
-      <div class="feats">
-        <details class="feat"><summary><span class="k num">01</span><h3>Tus datos en directo</h3><p>Vatios, pulso, cadencia, velocidad y zonas en una barra encima del vídeo.</p></summary><ul><li><b>Potencia</b> media de 3 s, con su zona en color, W/kg y % de tu FTP.</li><li><b>Pulso, cadencia, velocidad, distancia y tiempo</b>, y las medias de la sesión.</li><li><b>Sin ratón, se reduce a una línea</b> para que veas el vídeo; al moverlo vuelve entera.</li><li><b>A tu gusto</b>: tamaño, opacidad, qué datos se ven y dónde se coloca.</li><li><b>Ventana flotante</b> para tener los datos a mano aunque cambies de pestaña.</li></ul></details>
-        <details class="feat"><summary><span class="k num">02</span><h3>Entrenos en modo ERG</h3><p>Eliges un entreno y el rodillo pone la fuerza de cada intervalo.</p></summary><ul><li><b>26 entrenos</b> listos: rodaje, tempo, umbral, VO2 máx. y potencia.</li><li><b>Carga los tuyos</b> en .zwo, .erg o .mrc, también los de TrainingPeaks.</li><li><b>Intensidad ajustable</b> en pasos del 5 % sin parar el entreno.</li><li><b>ERG que te espera</b>: si bajas de 45 rpm suelta la resistencia y la recupera poco a poco.</li><li><b>Avisos</b> con sonido antes de cada cambio de intervalo.</li></ul></details>
-        <details class="feat"><summary><span class="k num">03</span><h3>Rutas con pendiente</h3><p>El rodillo se endurece en las subidas y se suelta en las bajadas.</p></summary><ul><li><b>Rutas reales</b> por Barcelona y Cataluña: el Garraf, Collserola y Montjuïc.</li><li><b>Circuitos virtuales</b> que se repiten sin fin y marcan cada vuelta.</li><li><b>Caras</b>: circuitos que dibujan una cara en el mapa de Strava.</li><li><b>Tu propia ruta</b> desde un archivo .gpx, con el perfil y lo que falta para coronar.</li><li><b>Velocidad realista</b>, calculada con tu potencia, tu peso y la pendiente.</li></ul></details>
-        <details class="feat"><summary><span class="k num">04</span><h3>El vídeo va contigo</h3><p>YouTube se pausa cuando dejas de pedalear.</p></summary><ul><li><b>Pausa automática</b> al parar y vuelve a arrancar al pedalear.</li><li><b>Pausa y velocidad</b>: el vídeo se acelera o frena según lo rápido que vayas.</li></ul></details>
-        <details class="feat"><summary><span class="k num">05</span><h3>Voz y avisos</h3><p>Un entrenador en español que te cuenta lo importante.</p></summary><ul><li><b>Voz</b> que anuncia intervalos, vueltas y lo que queda de subida.</li><li><b>Recordatorio de agua</b> cada 15 o 20 minutos, o cada 250 kJ.</li><li><b>Atajos de teclado</b> para pausar, marcar vuelta, saltar intervalo o cambiar la intensidad.</li></ul></details>
-        <details class="feat"><summary><span class="k num">06</span><h3>Resumen al terminar</h3><p>Tus números de la sesión, con tus récords marcados.</p></summary><ul><li><b>Potencia media y normalizada</b>, TSS e IF.</li><li><b>Tiempo en cada zona</b> de potencia y de pulso.</li><li><b>Mejores potencias</b> de 5 s, 1 min, 5 min y 20 min, con aviso de récord.</li><li><b>Imagen del resumen</b> lista para compartir.</li></ul></details>
-        <details class="feat"><summary><span class="k num">07</span><h3>Strava y Garmin</h3><p>Tu actividad sale de GrinWatt como un archivo .fit normal.</p></summary><ul><li><b>Subida directa a Strava</b> al guardar, o a mano con el .fit.</li><li><b>Garmin Connect</b>, que también la lleva a TrainingPeaks si los tienes vinculados (en pruebas).</li><li><b>Con la ruta dibujada</b> en el mapa cuando entrenas en una ruta.</li></ul></details>
-        <details class="feat"><summary><span class="k num">08</span><h3>Historial y forma</h3><p>Tus sesiones guardadas en el ordenador.</p></summary><ul><li><b>Carga semanal</b> y gráfica de forma a partir de tus sesiones.</li><li><b>Récords</b> que se van actualizando sesión a sesión.</li><li><b>Nada sale del ordenador</b> salvo lo que subas a Strava o a Garmin.</li></ul></details>
-      </div>
+      <ul>
+        <li>Sin cuentas ni suscripción <span>Descargar y usar</span></li>
+        <li>Sin anuncios ni rastreo <span><a href="privacidad.html">Privacidad</a></span></li>
+        <li>Código abierto <span><a href="https://github.com/svillanuevacarrasco-cmd/grinwatt">GitHub</a></span></li>
+      </ul>
+    </section>
 
-      <div class="plates">
-        <figure class="p1"><picture><source srcset="img/rutas.webp" type="image/webp"><img src="img/rutas.jpg" alt="Biblioteca de rutas de GrinWatt, categoría Caras" width="2104" height="1103" loading="lazy" decoding="async"></picture><figcaption><span class="label num">Fig. 02</span>Rutas reales y circuitos que dibujan caras.</figcaption></figure>
-        <figure class="p3"><picture><source srcset="img/resumen-sesion.webp" type="image/webp"><img src="img/resumen-sesion.jpg" alt="Resumen de la sesión con potencia, pulso, zonas y récords" width="2104" height="1848" loading="lazy" decoding="async"></picture><figcaption><span class="label num">Fig. 03</span>El resumen al terminar, con tus zonas y récords.</figcaption></figure>
-        <figure class="p2"><picture><source srcset="img/barra-compacta.webp" type="image/webp"><img src="img/barra-compacta.jpg" alt="La barra de GrinWatt reducida a una línea" width="2863" height="270" loading="lazy" decoding="async"></picture><figcaption><span class="label num">Fig. 04</span>Sin tocar el ratón, la barra se queda en una línea.</figcaption></figure>
-        <div class="aside"><p class="label">Nota</p><p>El vídeo sigue siendo el protagonista. La barra solo crece cuando la necesitas.</p></div>
+    <section id="instalar" class="dark">
+      <div class="install" data-pin="5">
+        <div class="pin row">
+          <div class="head"><h2 class="lg">Instálala en cinco pasos</h2><p class="label mute">Unos dos minutos</p></div>
+          <ol class="steps" style="list-style:none;margin:0;padding:0">
+            <li class="step on"><span class="n num" aria-hidden="true">01</span><div><h3 class="md">Descarga y descomprime</h3><p>Pulsa «<a href="grinwatt.zip" download>Descargar</a>» y abre el .zip. Sale una carpeta llamada «rodillo-overlay». Guárdala en Documentos y no le cambies el nombre.</p></div></li>
+            <li class="step"><span class="n num" aria-hidden="true">02</span><div><h3 class="md">Abre las extensiones de Chrome</h3><p>Escribe <code>chrome://extensions</code> en la barra de direcciones y pulsa Intro.</p></div></li>
+            <li class="step"><span class="n num" aria-hidden="true">03</span><div><h3 class="md">Activa el modo de desarrollador</h3><p>Es el interruptor de arriba a la derecha.</p></div></li>
+            <li class="step"><span class="n num" aria-hidden="true">04</span><div><h3 class="md">Carga la carpeta</h3><p>Pulsa «Cargar descomprimida» y elige la carpeta «rodillo-overlay». GrinWatt aparece en la lista.</p></div></li>
+            <li class="step"><span class="n num" aria-hidden="true">05</span><div><h3 class="md">Abre YouTube</h3><p>Pon cualquier vídeo. GrinWatt te recibe con una guía que conecta el rodillo y la banda de pulso paso a paso.</p></div></li>
+          </ol>
+          <div class="dots" role="group" aria-label="Pasos">
+            <button type="button" class="on" aria-label="Paso 1">01</button><button type="button" aria-label="Paso 2">02</button><button type="button" aria-label="Paso 3">03</button><button type="button" aria-label="Paso 4">04</button><button type="button" aria-label="Paso 5">05</button>
+          </div>
+        </div>
+      </div>
+      <div class="update row">
+        <p class="label mute">Para actualizar</p>
+        <div class="box"><p><b>Cambia los archivos de la carpeta y pulsa la flecha redonda de GrinWatt en <code>chrome://extensions</code>.</b></p><p>No pulses «Quitar»: borrarías tus ajustes, tu historial y tu conexión con Strava.</p></div>
       </div>
     </section>
 
-    <section id="instalar" class="dark install row">
-      <div class="head">
-        <div><p class="label">Cómo instalarla</p><p class="label mute num">(01 — 05)</p></div>
-        <h2 class="display">Cinco pasos, <span class="y">dos minutos</span></h2>
-      </div>
-      <ol class="steps">
-        <li><h3>Descarga y descomprime</h3><div><p>Pulsa «<a href="grinwatt.zip" download>Descargar GrinWatt</a>» y abre el .zip. Sale una carpeta llamada «rodillo-overlay». Guárdala en Documentos y no le cambies el nombre.</p></div></li>
-        <li><h3>Abre las extensiones de Chrome</h3><div><p>Escribe <code>chrome://extensions</code> donde van las webs y pulsa Intro.</p></div></li>
-        <li><h3>Activa el modo de desarrollador</h3><div><p>Es el interruptor de arriba a la derecha.</p></div></li>
-        <li><h3>Carga la carpeta</h3><div><p>Pulsa «Cargar descomprimida» y elige la carpeta «rodillo-overlay». Aparece GrinWatt en la lista.</p></div></li>
-        <li><h3>Abre YouTube y conecta</h3><div><p>Pon un vídeo, pulsa la bici para conectar el rodillo y el corazón para la banda de pulso. Dentro de la carpeta tienes INSTRUCCIONES.txt con todo lo demás.</p></div></li>
-      </ol>
-      <div class="warn">
-        <p class="label">Para actualizar</p>
-        <p>Cambia los archivos de la carpeta y pulsa la flecha redonda de GrinWatt en <code>chrome://extensions</code>. No pulses «Quitar»: borrarías tus ajustes, tu historial y Strava.</p>
-      </div>
-    </section>
-
-    <section id="preguntas" class="row">
-      <div class="head">
-        <div><p class="label">Preguntas</p><p class="label mute num">(01 — 04)</p></div>
-        <h2 class="display">Antes de <span class="hollow">empezar</span></h2>
-      </div>
-      <div class="faq">
-        <div></div>
-        <dl>
-          <div><dt>¿Qué necesito?</dt><dd>Un ordenador con Bluetooth, Google Chrome y un rodillo inteligente con Bluetooth, como un Wahoo KICKR. La banda de pulso es opcional.</dd></div>
-          <div><dt>¿Cuesta algo?</dt><dd>No. Es gratis, sin cuentas y sin anuncios.</dd></div>
-          <div><dt>¿Dónde van mis datos?</dt><dd>Se quedan en tu ordenador. Solo salen si tú subes una actividad a Strava.</dd></div>
-          <div><dt>¿Funciona en el iPad o en el móvil?</dt><dd>No. Solo en Chrome de ordenador, que es el único que conecta con el rodillo desde una web.</dd></div>
-        </dl>
-      </div>
+    <section id="preguntas" class="faq row">
+      <h2 class="lg">Preguntas</h2>
+      <dl>
+        <div><dt>¿Qué necesito?</dt><dd>Un ordenador con Bluetooth, Google Chrome y un rodillo inteligente con Bluetooth. La banda de pulso es opcional.</dd></div>
+        <div><dt>¿Qué rodillos funcionan?</dt><dd>Casi todos los actuales: los que usan el estándar Bluetooth de máquinas de fitness (FTMS), como Wahoo KICKR, Tacx, Elite o Zwift Hub. Un medidor de potencia también sirve para ver tus vatios, sin controlar la resistencia.</dd></div>
+        <div><dt>¿Funciona en el iPad o en el móvil?</dt><dd>No. Solo en Chrome de ordenador, que es el único navegador que conecta con el rodillo desde una web.</dd></div>
+        <div><dt>¿Dónde van mis datos?</dt><dd>Se quedan en tu navegador. Solo salen si tú subes una actividad a Strava o a Garmin. Lo tienes todo en la <a href="privacidad.html">política de privacidad</a>.</dd></div>
+      </dl>
     </section>
   </main>
 
+  <section class="cta row" aria-label="Descargar">
+    <h2 class="xl">Súbete al rodillo</h2>
+    <div class="dl">
+      <a class="btn big ink" href="grinwatt.zip" download>Descargar GrinWatt 0.22.1<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M2 14.5h12"/></svg></a>
+      <p class="label num">.zip · 210 KB · <a href="#instalar">Cómo instalarla</a></p>
+    </div>
+  </section>
+
   <footer class="dark foot row">
     <div class="cols">
-      <div><p class="label mute">GrinWatt</p><p>Tu rodillo y tu pulso sobre YouTube.</p></div>
-      <div><p class="label mute">Descarga</p><p><a href="grinwatt.zip" download>Descargar GrinWatt 0.22.0</a></p></div>
+      <div><p class="label mute">GrinWatt</p><p>Tu rodillo y tu pulso encima de YouTube.</p></div>
+      <div><p class="label mute">Versión</p><p class="num">0.22.1</p></div>
       <div><p class="label mute">Código</p><p><a href="https://github.com/svillanuevacarrasco-cmd/grinwatt">GitHub</a></p></div>
-      <div><p class="label mute">Precio</p><p>Gratis</p></div>
+      <div><p class="label mute">Legal</p><p><a href="privacidad.html">Privacidad</a></p></div>
     </div>
-    <img class="big" src="img/logo.svg" alt="GrinWatt" width="179" height="72" loading="lazy">
+    <svg class="logo big" viewBox="0 0 179 72" role="img" aria-label="GrinWatt">
+<path class="lg-circle" d="M35.9314 72C55.7758 72 71.8629 55.8823 71.8629 36C71.8629 16.1178 55.7758 0 35.9314 0C16.087 0 0 16.1178 0 36C0 55.8823 16.087 72 35.9314 72Z"/>
+<g class="lg-face"><path d="M14.678 26.7452L12.7419 26.1078C16.0377 16.0499 25.3553 9.29166 35.9314 9.29166C45.9311 9.29166 54.8124 15.2951 58.5628 24.5845L56.675 25.3507C53.2346 16.8368 45.0952 11.335 35.9314 11.335C26.2395 11.335 17.7005 17.5271 14.678 26.7475V26.7452Z"/><path d="M50.1892 23.2499L50.7174 21.9198L57.2538 24.5292L59.3759 17.8056L60.7355 18.2382L58.1518 26.4253L50.1892 23.2499Z"/><path d="M35.9314 62.7129C25.9294 62.7129 17.0459 56.7118 13.2977 47.4224L15.1902 46.6562C18.626 55.1678 26.7677 60.6696 35.9337 60.6696C45.6234 60.6696 54.1647 54.4775 57.1871 45.2571L59.1232 45.8945C55.8252 55.9524 46.5076 62.7129 35.9337 62.7129H35.9314Z"/><path d="M21.676 48.7524L21.1478 50.0825L14.6091 47.4731L12.4893 54.1967L11.1274 53.7641L13.7111 45.577L21.676 48.7524Z"/><path d="M36.6526 27.2698C33.977 27.2698 33.265 32.8361 33.265 36.1243C33.265 39.4125 33.977 44.9787 36.6526 44.9787C39.3282 44.9787 40.0402 39.4125 40.0402 36.1243C40.0402 32.8361 39.3282 27.2698 36.6526 27.2698Z"/><path d="M49.8056 27.2698C47.13 27.2698 46.418 32.8361 46.418 36.1243C46.418 39.4125 47.13 44.9787 49.8056 44.9787C52.4812 44.9787 53.1932 39.4125 53.1932 36.1243C53.1932 32.8361 52.4812 27.2698 49.8056 27.2698Z"/></g>
+<path class="lg-word" style="--i:0" d="M88.2059 24.0161C88.2059 15.5045 94.152 8.6934 102.464 8.73251C108.153 8.73251 112.992 11.434 113.359 17.5778H108.447C108.15 14.209 105.787 12.619 102.278 12.619C96.6255 12.619 93.3022 17.801 93.3022 23.9793C93.3022 28.9013 95.7781 32.0468 100.764 32.0468C105.27 32.0468 107.56 29.2349 108.226 25.3852H101.577L102.167 21.6851H113.655C112.953 31.4186 108.447 35.8965 100.654 35.8965C92.8613 35.8965 88.2059 31.1218 88.2059 24.0161Z"/>
+<path class="lg-word" style="--i:1" d="M117.61 9.06386H126.292C131.611 9.06386 135.047 11.5421 134.971 16.0959C134.971 20.7601 131.942 23.3856 127.989 24.0897L133.898 35.526H128.765L123.262 24.8307H120.013L118.35 35.526H113.437L117.61 9.06616V9.06386ZM124.627 21.3147C128.246 21.3147 130.129 19.7615 130.129 16.4664C130.166 13.9881 128.616 12.8767 125.77 12.8767H121.928L120.562 21.3147H124.624H124.627Z"/>
+<path class="lg-word" style="--i:2" d="M138.82 9.06386H143.769L139.596 35.5237H134.647L138.82 9.06386Z"/>
+<path class="lg-word" style="--i:3" d="M147.221 9.06386H153.094L161.146 28.1971L164.175 9.06386H168.681L164.508 35.5237H159.412L150.731 15.2422L147.554 35.5237H143.048L147.221 9.06386Z"/>
+<path class="lg-word" style="--i:4" d="M89.2028 38.3149H94.1888L95.7023 58.0027L103.865 38.3149H107.631L109.958 58.1131L117.677 38.3149H122.256L111.508 64.7747H106.779L104.563 45.8255L96.474 64.7747H91.7084L89.1959 38.3149H89.2028Z"/>
+<path class="lg-word" style="--i:5" d="M133.154 58.2259H123.069L119.967 64.777H115.238L128.239 38.3172H134.665L139.208 64.777H134.222L133.152 58.2259H133.154ZM124.769 54.6362H132.601L130.644 42.3486L124.771 54.6362H124.769Z"/>
+<path class="lg-word" style="--i:6" d="M145.699 42.2013H138.347L138.974 38.3149H158.624L157.958 42.2013H150.646L147.1 64.777H142.15L145.696 42.2013H145.699Z"/>
+<path class="lg-word" style="--i:7" d="M165.138 42.2013H157.786L158.413 38.3149H178.063L177.397 42.2013H170.085L166.539 64.777H161.589L165.135 42.2013H165.138Z"/>
+    </svg>
   </footer>
 
   <script>
+
     // Cabecera: la demo (1920 × 1200) va dentro de la pantalla del dibujo, y la persona pedalea
     // al ritmo de la cadencia que lleva la demo. La escena mide 1600 × 900 y la pantalla
     // ocupa 960 de ancho desde x = 600, y = 114, debajo de la barra del navegador.
@@ -446,6 +566,128 @@
         requestAnimationFrame(frameStep);
       }
       requestAnimationFrame(frameStep);
+    })();
+  
+  </script>
+  <script>
+    // Entrada, palabras que se encienden, tramos fijos y frases que crecen al bajar. Sin librerías.
+    (function () {
+      'use strict';
+      var root = document.documentElement;
+      var still = matchMedia('(prefers-reduced-motion: reduce)');
+      var narrow = matchMedia('(max-width: 900px)');
+
+      // 1. Entrada: el logo se dibuja en el centro y vuela al sitio del logo de la cabecera
+      function endIntro() {
+        root.classList.remove('intro');
+        root.classList.add('ready');
+        try { sessionStorage.setItem('gw-intro', '1'); } catch (e) { /* nada */ }
+      }
+      function flyIntro() {
+        var layer = document.getElementById('intro');
+        if (!root.classList.contains('intro') || layer.classList.contains('fly')) return;
+        var from = layer.querySelector('.logo').getBoundingClientRect();
+        var to = document.querySelector('.top .home .logo').getBoundingClientRect();
+        var k = to.width / from.width;
+        layer.querySelector('.logo').style.transform = 'translate(' + (to.left - from.left) + 'px,' + (to.top - from.top) + 'px) scale(' + k + ')';
+        layer.classList.add('fly');
+        root.classList.add('ready');
+        setTimeout(endIntro, 900);
+      }
+      if (root.classList.contains('intro')) {
+        window.scrollTo(0, 0);
+        document.getElementById('intro').addEventListener('click', flyIntro);
+        setTimeout(flyIntro, 1900);
+      }
+
+      // 2. Manifiesto: cada palabra en su <span>, creado con createElement
+      var words = [];
+      Array.prototype.forEach.call(document.querySelectorAll('[data-words]'), function (el) {
+        var parts = el.textContent.trim().split(/\s+/);
+        el.textContent = '';
+        parts.forEach(function (w, i) {
+          var s = document.createElement('span');
+          s.className = 'w' + (/vatios|pulso|velocidad/.test(w) ? ' mk' : '');
+          s.textContent = w;
+          el.append(s);
+          if (i < parts.length - 1) el.append(document.createTextNode(' '));
+          words.push(s);
+        });
+      });
+
+      // 3. Tramos fijos: «Qué hace» (lista) e «Instalar» (pasos)
+      function pinned(box, items, marks) {
+        var n = items.length, cur = 0;
+        function set(i) {
+          if (i === cur) return;
+          cur = i;
+          items.forEach(function (x, j) { x.classList.toggle('on', j === i); });
+          if (marks) marks.forEach(function (x, j) { x.classList.toggle('on', j === i); });
+        }
+        function goTo(i) {
+          var top = box.getBoundingClientRect().top + window.scrollY;
+          var span = box.offsetHeight - window.innerHeight;
+          window.scrollTo({ top: top + span * (i + 0.5) / n, behavior: still.matches ? 'auto' : 'smooth' });
+        }
+        return {
+          update: function () {
+            if (narrow.matches) return;
+            var r = box.getBoundingClientRect();
+            var p = -r.top / Math.max(1, box.offsetHeight - window.innerHeight);
+            set(Math.max(0, Math.min(n - 1, Math.floor(p * n))));
+          },
+          goTo: goTo
+        };
+      }
+      var feats = document.querySelector('.feats');
+      var featItems = Array.prototype.slice.call(feats.querySelectorAll('.flist li'));
+      var featPics = Array.prototype.slice.call(feats.querySelectorAll('.media figure'));
+      var pinFeats = pinned(feats, featItems, featPics);
+      featItems.forEach(function (li, i) { li.querySelector('button').addEventListener('click', function () { if (!narrow.matches) pinFeats.goTo(i); }); });
+
+      var inst = document.querySelector('.install');
+      var stepItems = Array.prototype.slice.call(inst.querySelectorAll('.step'));
+      var dots = Array.prototype.slice.call(inst.querySelectorAll('.dots button'));
+      var pinInst = pinned(inst, stepItems, dots);
+      dots.forEach(function (b, i) { b.addEventListener('click', function () { pinInst.goTo(i); }); });
+
+      // 4. Frases: la imagen crece al entrar; los avisos de voz aparecen uno a uno
+      var grows = Array.prototype.slice.call(document.querySelectorAll('[data-grow] .art img'));
+      var voice = Array.prototype.slice.call(document.querySelectorAll('[data-voice] .voice li'));
+
+      function progress(el, startAt, endAt) {
+        var r = el.getBoundingClientRect(), vh = window.innerHeight;
+        return Math.max(0, Math.min(1, (vh * startAt - r.top) / (vh * (startAt - endAt))));
+      }
+      var ticking = false;
+      function frame() {
+        ticking = false;
+        var vh = window.innerHeight;
+        if (words.length && !still.matches) {
+          var m = words[0].parentNode.getBoundingClientRect();
+          var p = Math.max(0, Math.min(1, (vh * 0.82 - m.top) / (m.height + vh * 0.32)));
+          var lit = Math.round(p * words.length);
+          words.forEach(function (w, i) { w.classList.toggle('on', i < lit); });
+        }
+        pinFeats.update();
+        pinInst.update();
+        if (!still.matches && !narrow.matches) {
+          grows.forEach(function (img) {
+            var p = progress(img.closest('.say'), 1, 0.15);
+            img.style.setProperty('--s', (0.82 + 0.18 * p).toFixed(3));
+            img.style.setProperty('--ty', ((1 - p) * 60).toFixed(1) + 'px');
+          });
+          if (voice.length) {
+            var vp = progress(voice[0].parentNode, 0.9, 0.35);
+            var on = Math.ceil(vp * voice.length);
+            voice.forEach(function (li, i) { li.classList.toggle('on', i < on); });
+          }
+        }
+      }
+      function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      frame();
     })();
   </script>
 
