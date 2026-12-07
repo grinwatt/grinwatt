@@ -106,9 +106,7 @@
   .hero .lede { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.4; max-width: 34ch; margin: 0; color: rgba(246, 245, 240, .82); }
   .dl { display: grid; gap: 10px; justify-items: end; }
   .stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
-  .stage .still img { position: absolute; left: 37.5%; top: 12.667%; width: 60%; height: 66.667%; object-fit: cover; border-radius: 0 0 1% 1%; }
-  .stage.live .still { display: none; }
-  .stage iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1200px; border: 0; transform-origin: 0 0; pointer-events: none; border-radius: 0 0 16px 16px; background: #000; }
+  .stage .still { position: absolute; left: 37.5%; top: 12.667%; width: 60%; height: 66.667%; object-fit: cover; border-radius: 0 0 1% 1%; }
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
   .scene .ln { fill: none; stroke: var(--bone); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   .scene .floor { stroke: rgba(246, 245, 240, .22); stroke-width: 1.5; }
@@ -390,10 +388,9 @@
           <text x="300" y="236" class="sc-label sc-y">BLUETOOTH</text>
           <text x="1564" y="44" class="sc-label" text-anchor="end">CUALQUIER VÍDEO · <tspan id="sc-vid" class="sc-y">CICLISMO</tspan></text>
         </svg>
-        <picture class="still"><source srcset="img/demo-movil.webp" type="image/webp"><img src="img/demo-movil.jpg" width="1280" height="800" alt="La barra de GrinWatt encima de un vídeo" decoding="async"></picture>
-        <iframe data-src="demo/" width="1920" height="1200" title="Demostración de GrinWatt encima de un vídeo de YouTube, siguiendo una ruta y marcando vatios" allow="autoplay; encrypted-media" tabindex="-1"></iframe>
+        <video class="still" src="img/portada.mp4" poster="img/portada.jpg" width="1280" height="800" muted loop playsinline autoplay preload="auto" aria-label="La barra de GrinWatt encima de cuatro vídeos distintos: ciclismo, Los Simpson, una película y League of Legends"></video>
       </div>
-      <figcaption class="cap"><p>Tú pedaleas, el rodillo manda los vatios por Bluetooth y GrinWatt los pinta sobre el vídeo que estés viendo, sea cual sea. Datos de ejemplo.</p><p>Vídeos en YouTube: <a href="https://www.youtube.com/watch?v=TuSgCSduDpo">Tour de France</a>, <a href="https://www.youtube.com/watch?v=OU254pcQCBM">The Simpsons</a>, <a href="https://www.youtube.com/watch?v=aqz-KE-bpKQ">Big Buck Bunny</a> (© Blender Foundation, CC BY 3.0) y <a href="https://www.youtube.com/watch?v=BGtROJeMPeE">League of Legends</a></p></figcaption>
+      <figcaption class="cap"><p>Tú pedaleas, el rodillo manda los vatios por Bluetooth y GrinWatt los pinta sobre el vídeo que estés viendo, sea cual sea. Datos de ejemplo.</p><p>Fragmentos de vídeos de YouTube: <a href="https://www.youtube.com/watch?v=TuSgCSduDpo">Tour de France</a>, <a href="https://www.youtube.com/watch?v=OU254pcQCBM">The Simpsons</a>, <a href="https://www.youtube.com/watch?v=aqz-KE-bpKQ">Big Buck Bunny</a> (© Blender Foundation, CC BY 3.0) y <a href="https://www.youtube.com/watch?v=BGtROJeMPeE">League of Legends</a></p></figcaption>
     </figure>
   </div>
 
@@ -530,34 +527,14 @@
 
   <script>
 
-    // Cabecera: la demo (1920 × 1200) va dentro de la pantalla del dibujo, y la persona pedalea
-    // al ritmo de la cadencia que lleva la demo. La escena mide 1600 × 900 y la pantalla
-    // ocupa 960 de ancho desde x = 600, y = 114, debajo de la barra del navegador.
+    // Cabecera: en la pantalla del dibujo va un vídeo de 8 s (la barra de GrinWatt encima de
+    // cuatro vídeos, 2 s cada uno) y la persona pedalea con los vatios que marca la barra.
     (function () {
       var stage = document.getElementById('demo');
-      var frame = stage && stage.querySelector('iframe');
-      if (!frame) return;
-      // En móvil y tabletas la demo en vivo (la extensión entera más vídeos de YouTube) pesa
-      // demasiado y Safari en iPhone cierra la página: allí se queda una imagen fija.
-      var light = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches ||
-        /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
-        (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
-      if (light) {
-        frame.parentNode.removeChild(frame); frame = null;
-        document.getElementById('sc-vid').textContent = 'UNA PELÍCULA';
-        document.getElementById('sc-url').textContent = 'youtube.com/watch?v=aqz-KE-bpKQ';
-      }
-      else { frame.src = frame.getAttribute('data-src'); stage.classList.add('live'); }
-      function fit() {
-        if (!frame) return;
-        var k = stage.clientWidth / 1600;
-        frame.style.left = (600 * k) + 'px';
-        frame.style.top = (114 * k) + 'px';
-        frame.style.transform = 'scale(' + (960 * k / 1920) + ')';
-      }
-      fit();
-      if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); else window.addEventListener('resize', fit);
-
+      var video = stage && stage.querySelector('video');
+      if (!video) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { video.removeAttribute('autoplay'); video.pause(); }
+      var SCENES = [['CICLISMO', 'TuSgCSduDpo'], ['LOS SIMPSON', 'OU254pcQCBM'], ['UNA PELÍCULA', 'aqz-KE-bpKQ'], ['LEAGUE OF LEGENDS', 'BGtROJeMPeE']];
       var $ = function (id) { return document.getElementById(id); };
       var L1 = { calf: $('sc-l1-calf'), thigh: $('sc-l1-thigh'), shorts: $('sc-l1-shorts'), shoe: $('sc-l1-shoe') };
       var L2 = { calf: $('sc-l2-calf'), thigh: $('sc-l2-thigh'), shorts: $('sc-l2-shorts'), shoe: $('sc-l2-shoe') };
@@ -598,17 +575,13 @@
       }
       var ang = 0, last = 0, cad = 85, watts = 0, shown = 0, tick = 0;
       function data() {
-        if (!frame) { watts = 284 + Math.round(Math.sin(Date.now() / 900) * 9); return; }
-        try {
-          var S = frame.contentWindow.__rodilloOverlay._internals.S;
-          if (S.cadence > 0) cad = S.cadence;
-          watts = S.powerBuf && S.powerBuf.length ? S.powerBuf.reduce(function (a, b) { return a + b[1]; }, 0) / S.powerBuf.length : S.power;
-          var now = frame.contentWindow.GW_DEMO_NOW;
-          if (now && outVid.textContent !== now.name.toUpperCase()) {
-            outVid.textContent = now.name.toUpperCase();
-            outUrl.textContent = 'youtube.com/watch?v=' + now.id;
-          }
-        } catch (e) { /* la demo aún no ha cargado */ }
+        var t = video.currentTime || 0;
+        watts = 285 + t * 2.5 + Math.sin(Date.now() / 700) * 3;
+        cad = 85 + Math.sin(t) * 1.5;
+      }
+      function label() {
+        var sc = SCENES[Math.min(3, Math.floor((video.currentTime || 0) / 2))];
+        if (outVid.textContent !== sc[0]) { outVid.textContent = sc[0]; outUrl.textContent = 'youtube.com/watch?v=' + sc[1]; }
       }
       function frameStep(t) {
         var dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
@@ -616,6 +589,7 @@
         ang += dt * (cad / 60) * Math.PI * 2;
         pose(L2, crank2, ang + Math.PI);
         pose(L1, crank1, ang);
+        label();
         if (t - tick > 250) {
           tick = t;
           data();
