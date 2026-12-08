@@ -1,0 +1,24 @@
+# GrinWatt
+
+> GrinWatt es una extensión gratuita y de código abierto para Google Chrome que muestra los vatios, el pulso, la cadencia y la velocidad de tu rodillo inteligente encima de cualquier vídeo de YouTube. Controla el rodillo en modo ERG, simula la pendiente de rutas reales y guarda la sesión en un archivo .fit para Strava o Garmin Connect.
+
+- Precio: gratis (0 €). Sin cuenta, sin anuncios y sin analítica.
+- Versión actual: 0.22.1 (.zip de 210 KB). Se instala en Chrome de ordenador con «Cargar descomprimida» en chrome://extensions.
+- Requisitos: ordenador con Bluetooth (Windows, Mac o Chromebook), Google Chrome y un rodillo inteligente con Bluetooth FTMS (Wahoo KICKR, Tacx, Elite, Zwift Hub y la mayoría de rodillos actuales). Banda de pulso Bluetooth opcional. No funciona en móviles ni tabletas.
+- Incluye: 26 entrenos en modo ERG (rodaje, tempo, umbral, VO2 máx., carrera, sprints), entrenos propios en .zwo, .erg o .mrc, rutas reales (Costas del Garraf, Volta a Collserola, Castillo de Montjuïc), cuatro circuitos que dibujan una cara, rutas propias en .gpx, avisos por voz en español y resumen de la sesión con zonas y récords.
+- Idioma: español.
+- Hecha por Sergio, ciclista aficionado. Código en GitHub.
+
+## Páginas
+
+- [Inicio y descarga](https://grinwatt.github.io/grinwatt/): qué hace, cómo instalarla y preguntas frecuentes.
+- [Rodillos compatibles](https://grinwatt.github.io/grinwatt/rodillos-compatibles.html): qué rodillos, medidores y bandas de pulso funcionan.
+- [Entrenar en modo ERG](https://grinwatt.github.io/grinwatt/modo-erg.html): qué es el modo ERG y cómo se usa en GrinWatt.
+- [Rutas con pendiente](https://grinwatt.github.io/grinwatt/rutas.html): rutas incluidas con distancia y desnivel, y rutas propias en .gpx.
+- [Alternativa a Zwift](https://grinwatt.github.io/grinwatt/alternativa-a-zwift.html): comparación entre GrinWatt y Zwift.
+- [Privacidad](https://grinwatt.github.io/grinwatt/privacidad.html): qué datos guarda y dónde.
+
+## Enlaces
+
+- Código: https://github.com/grinwatt/grinwatt
+- Instagram: https://www.instagram.com/grinwatt/
