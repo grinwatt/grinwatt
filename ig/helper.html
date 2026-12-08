@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>GrinWatt envio</title></head><body><p id="s">Preparando...</p>
+<script>
+(function () {
+  var BASE = 'https://raw.githubusercontent.com/grinwatt/grinwatt/claude/project-thread-w8n9qs/ig/';
+  function setStatus(t) { document.getElementById('s').textContent = t; }
+  function run() {
+    var h = decodeURIComponent(location.hash.slice(1)).split(':');
+    var dir = h[0]; var n = parseInt(h[1] || '1', 10);
+    var jobs = [];
+    for (var i = 1; i <= n; i++) {
+      jobs.push(fetch(BASE + dir + '/' + i + '.jpg').then(function (r) { return r.arrayBuffer(); }));
+    }
+    Promise.all(jobs).then(function (bufs) {
+      window.opener.postMessage({ gw: true, dir: dir, bufs: bufs }, '*', bufs);
+      setStatus('Enviado ' + bufs.length);
+    }).catch(function (e) { setStatus('Error ' + e); window.opener && window.opener.postMessage({ gw: true, error: String(e) }, '*'); });
+  }
+  run();
+})();
+</script></body></html>
