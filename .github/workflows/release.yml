@@ -1,0 +1,27 @@
+# Crea la Release de GitHub de cada versión con docs/grinwatt.zip.
+# Se lanza sola al cambiar el zip en main (o a mano desde la pestaña Actions).
+# La web descarga siempre de releases/latest/download/grinwatt.zip, y GitHub cuenta las descargas.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [docs/grinwatt.zip, .github/workflows/release.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear o actualizar la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(jq -r .version manifest.json)
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" docs/grinwatt.zip --clobber
+          else
+            gh release create "v$V" docs/grinwatt.zip --title "GrinWatt $V" --target "$GITHUB_SHA" \
+              --notes "Descarga grinwatt.zip, descomprímelo y cárgalo en chrome://extensions. Instrucciones: https://grinwatt.github.io/grinwatt/#instalar" --latest
+          fi
