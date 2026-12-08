@@ -1,4 +1,4 @@
-/* GrinWatt — barra de cristal ahumado (v0.22.1)
+/* GrinWatt — barra de cristal ahumado (v0.22.2)
    Vive dentro de un Shadow DOM: YouTube no toca estos estilos. */
 
 :host { all: initial; }
@@ -9,7 +9,7 @@
   --tint: 0.48;
   --ink: #ffffff;
   --ink-2: rgba(255, 255, 255, 0.84);
-  --ink-3: rgba(255, 255, 255, 0.58);
+  --ink-3: rgba(255, 255, 255, 0.72);   /* 0.58 no se leía sobre vídeos claros */
   --hair: rgba(255, 255, 255, 0.18);
   --fill: rgba(255, 255, 255, 0.11);
   --fill-2: rgba(255, 255, 255, 0.19);
@@ -290,7 +290,7 @@ input:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.95); outline-offs
   margin-top: 6px; padding: 5px 9px; border-radius: 9px;
   background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
   font-size: 11.5px; font-weight: 620; color: #ffffff;
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  display: flex; align-items: center; justify-content: flex-start; gap: 0.3em;
 }
 .rt-ramp:empty { display: none; }
 .rt-ramp b { font-weight: 720; white-space: nowrap; }
@@ -1065,7 +1065,7 @@ input:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.95); outline-offs
 .g-prog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .g-step { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .g-step i { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); }
-.g-step span { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-step span { font-size: 14px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-step.done i { background: var(--accent); }
 .g-step.now span { color: #fff; font-weight: 500; }
 
@@ -1318,3 +1318,44 @@ input.g-big {
 input.g-big:hover { background: rgba(255, 255, 255, 0.05); }
 input.g-big:focus { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 -2px 0 var(--accent); }
 input.g-big::placeholder { color: var(--ink-3); }
+
+/* =====================================================================
+   v0.22.2 · Auditoría de la interfaz
+   ===================================================================== */
+/* Barra de una línea: etiquetas que se leen sobre vídeos claros */
+.ro.calm { background-color: rgba(11, 13, 17, 0.64); }
+.ro.calm .cell .lbl, .ro.calm .calm-extra .lbl {
+  font-size: 12.5px; letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.8);
+}
+.ro .unit-stack .unit-sub, .layout-bar .unit-stack .unit-sub { color: rgba(255, 255, 255, 0.78); }
+
+/* Botones de la ruta y del entreno, todos de la misma altura */
+.layout-bar .rt-mode button { height: 34px; padding: 0 12px; font-size: 14px; font-weight: 500; }
+
+/* Portátiles pequeños: la ruta en dos filas (nombre a la izquierda, perfil y botones a la derecha) */
+@media (max-width: 1100px), (max-height: 700px) {
+  .layout-bar .workout, .layout-bar .route {
+    grid-template-columns: var(--info-w, 188px) minmax(0, 1fr);
+    grid-template-areas: "info profile" "info foot" "ctrl ctrl";
+    row-gap: 6px; padding: 8px 10px 10px;
+  }
+  .layout-bar .wo-profile { height: 30px; }
+  .layout-bar .wo-ctrl { margin-top: 2px; }
+  .layout-bar .controls { margin-top: 4px; padding-top: 8px; }
+}
+
+/* Guía: lo que queda debajo de los botones se funde, y se nota que hay más */
+.g-card.more-below .g-foot::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -32px; height: 32px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(21, 23, 28, 0), #15171c);
+}
+
+/* Resumen en pantallas bajas: gráfica más baja para que se vean las zonas */
+@media (max-height: 760px) {
+  .sm-chartwrap { height: clamp(100px, 18vh, 150px); }
+  .sm-chartbox { margin-top: 16px; }
+}
+
+/* Botón de cerrar igual en resumen, historial y bibliotecas que en la guía */
+.summary .icon-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); }
+.summary .icon-btn:hover { background: rgba(255, 255, 255, 0.14); }
