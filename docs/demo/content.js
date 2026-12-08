@@ -1,4 +1,4 @@
-// GrinWatt v0.22.1
+// GrinWatt v0.22.2
 // Panel sobre YouTube con los datos del Wahoo KICKR y del pulsómetro,
 // ERG inteligente (<45 rpm), perfil de rutas por pendiente con aviso de rampas, W/kg,
 // hidratación por esfuerzo (kJ) y subida a Strava y Garmin Connect (FIT).
@@ -1100,7 +1100,7 @@
   el.rtModeErg = h('button', { type: 'button', title: 'El rodillo sigue los vatios del entreno', onclick: () => setErgMode(true) }, 'ERG del entreno');
   el.rtModeSim = h('button', { type: 'button', title: 'El rodillo sigue la pendiente de la ruta; el entreno solo te marca los vatios', onclick: () => setErgMode(false) }, 'Pendiente');
   el.rtMode = h('div', { class: 'seg rt-mode', role: 'group', 'aria-label': 'Qué controla el rodillo' }, el.rtModeErg, el.rtModeSim);
-  el.rtSim = h('button', { class: 'mini-btn rt-sim', title: 'Aplicar la pendiente de la ruta al rodillo', onclick: () => { R.sim = !R.sim; if (!R.sim) requestRelease(); saveRoute(); render(); } }, 'Pendiente');
+  el.rtSim = h('button', { class: 'mini-btn lbl rt-sim', title: 'Aplicar la pendiente de la ruta al rodillo', onclick: () => { R.sim = !R.sim; if (!R.sim) requestRelease(); saveRoute(); render(); } }, 'Pendiente');
   el.rtLoop = h('button', { class: 'mini-btn lbl rt-loop', title: 'Repetir sin fin: al acabar la ruta vuelve a empezar y se marca una vuelta', onclick: () => toggleRouteLoop() }, '∞ Repetir');
   el.rtScale = h('button', { class: 'mini-btn lbl', title: 'Dureza de la pendiente: 50, 75 o 100 % de la real', onclick: () => { R.scale = R.scale === 100 ? 50 : R.scale + 25; C.lastSim = 0; saveRoute(); render(); } }, 'Dureza 100 %');
   el.rtRemove = h('button', { class: 'mini-btn lbl', title: 'Quitar la ruta', 'aria-label': 'Quitar la ruta' }, ...quitar());
@@ -1291,7 +1291,7 @@
     accounts: h('div', { class: 'tab-panel', role: 'tabpanel' },
       row('Strava', (el.stvBox = h('div', { class: 'stv' }))),
       row('Garmin Connect',
-        segmented([[true, 'Subir al guardar'], [false, 'No']], () => S.prefs.garmin, (v) => { S.prefs.garmin = v; S.prefs.garminExplicit = true; }),
+        segmented([[true, 'Sí, al guardar'], [false, 'No']], () => S.prefs.garmin, (v) => { S.prefs.garmin = v; S.prefs.garminExplicit = true; }),
         h('p', { class: 'help' }, 'Al guardar, abre Garmin Connect con el archivo ya puesto. Si tu Garmin está unido a TrainingPeaks, también llega allí. Está en pruebas.')))
   };
   const tabBtns = TABS.map(([id, label]) => {
@@ -1562,7 +1562,7 @@
   // Los ajustes se abren junto al panel, donde haya sitio: debajo, encima o a un lado.
   function positionSheet() {
     const hr = host.getBoundingClientRect();
-    const W = window.innerWidth, H = window.innerHeight, gap = 10, m = MARGIN;
+    const W = window.innerWidth, H = window.innerHeight, gap = 10, m = 16;   // 16: que no toque el borde de la pantalla
     // Al medir se quita el alto máximo: se guarda el desplazamiento para no saltar arriba
     // (si no, al reordenar los datos arrastrando, la lista se movía bajo el ratón).
     const keepScroll = sheet.scrollTop;
@@ -2071,7 +2071,9 @@
     let lo = 0;
     for (const z of ZONES) {
       const hi = Math.min(1, z.max === Infinity ? 1 : (z.max * ftp) / maxY);
-      grad.append(svgEl('stop', { offset: lo, 'stop-color': z.color }), svgEl('stop', { offset: hi, 'stop-color': z.color }));
+      // Z1 muy tenue: si no, su franja gris ocupaba un tercio de la gráfica
+      const op = z.name === 'Z1' ? 0.28 : 1;
+      grad.append(svgEl('stop', { offset: lo, 'stop-color': z.color, 'stop-opacity': op }), svgEl('stop', { offset: hi, 'stop-color': z.color, 'stop-opacity': op }));
       lo = hi;
       if (lo >= 1) break;
     }
@@ -2956,6 +2958,9 @@
       svgEl('path', { d: line, fill: 'none', stroke: 'rgba(255,255,255,0.9)', 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }));
   }
 
+  // 1300 → «1,3 km»; 450 → «450 m»
+  function fmtDist(m) { return m >= 1000 ? `${comma(m / 1000, 1)} km` : `${Math.round(m / 10) * 10} m`; }
+
   function renderRoute() {
     if (!R.ele) return;
     const done = R.pos >= R.len;
@@ -2965,7 +2970,8 @@
     setMarqueeText(el.rtName, R.name);
     const lapTxt = R.loop ? `Vuelta ${Math.floor(R.progress / R.len) + 1} · ` : '';
     el.rtKm.textContent = `${lapTxt}${comma(Math.min(R.pos, R.len) / 1000, 1)} de ${comma(R.len / 1000, 1)} km`;
-    el.rtKmFoot.textContent = el.rtKm.textContent;
+    // En la barra, «faltan» ya dice lo que queda: abajo solo la vuelta y lo que mide la ruta
+    el.rtKmFoot.textContent = R.loop ? `${lapTxt}${comma(R.len / 1000, 1)} km por vuelta` : `Ruta de ${comma(R.len / 1000, 1)} km`;
     const g = R.gradeNow;
     el.rtGrade.textContent = done ? 'Meta' : `${comma(g, 1)} %`;
     el.rtGrade.style.color = done ? '' : gradeColor(g);
@@ -2978,7 +2984,7 @@
       const badge = h('b', {}, `${comma(ramp.avgGrade, 1)} %`);
       badge.style.color = col;
       el.rtRamp.replaceChildren(
-        ramp.inClimb ? `Subiendo: quedan ${ramp.lenM} m al ` : `Próxima rampa en ${ramp.distToStart} m: ${ramp.lenM} m al `,
+        ramp.inClimb ? `Subida: quedan ${fmtDist(ramp.lenM)} al ` : `Próxima subida en ${fmtDist(ramp.distToStart)}: ${fmtDist(ramp.lenM)} al `,
         badge
       );
     } else {
@@ -3723,7 +3729,7 @@
         onclick: () => goGuide(['profile', 'connect', 'mode', G.wo ? 'workout' : 'route'][i]) }, h('i'), h('span', {}, `${i + 1}. ${label}`))));
   }
   function gCard(idx, title, sub, ...body) {
-    return h('div', { class: 'g-card' },
+    return h('div', { class: 'g-card', onscroll: (e) => markMoreBelow(e.currentTarget) },
       h('div', { class: 'g-top' }, logoSvg(true, 'g-logo'), iconBtn('close', 'Cerrar la guía e ir al panel', () => closeGuide(false), 'icon-btn g-x')),
       idx ? gProgress(idx) : null,
       h('div', { class: 'g-text' }, h('h2', { class: 'g-title' }, title), sub ? h('p', { class: 'g-sub' }, sub) : null),
@@ -3790,7 +3796,7 @@
         h('p', { class: 'g-help' }, 'Para que se suba sola, Strava exige desde junio de 2026 una suscripción de pago. Si la tienes, conéctala ahora: se tarda unos tres minutos.'),
         gBtn('Tengo Strava de pago: conectar', () => { G.strava = true; renderStravaSettings(); renderGuide(true); }, 'secondary block')];
     }
-    const garmin = h('div', { class: 'g-seg' }, [[true, 'Subir al guardar'], [false, 'No']].map(([v, l]) => h('button', {
+    const garmin = h('div', { class: 'g-seg' }, [[true, 'Sí, al guardar'], [false, 'No']].map(([v, l]) => h('button', {
       type: 'button', 'aria-pressed': String(!!S.prefs.garmin === v),
       onclick: () => { S.prefs.garmin = v; S.prefs.garminExplicit = true; savePrefs(); refreshers.forEach((f) => f()); renderGuide(true); }
     }, l)));
@@ -3972,6 +3978,7 @@
       const card = build();
       guide.replaceChildren(card);
       G.shown = G.step;
+      requestAnimationFrame(() => markMoreBelow(card));
       if (same || keepScroll) {
         card.scrollTop = cardTop;
         const nl = card.querySelector('.g-list');
@@ -3982,6 +3989,10 @@
       const t = dev === T ? `${power3s()} W · ${Math.round(S.cadence)} rpm · ${comma(S.speed, 1)} km/h` : (S.hr ? `${S.hr} ppm` : 'Esperando pulso…');
       if (node.textContent !== t) node.textContent = t;
     }
+  }
+  // Si queda contenido debajo de los botones, se funde para que se note que hay más
+  function markMoreBelow(card) {
+    if (card) card.classList.toggle('more-below', card.scrollHeight - card.scrollTop - card.clientHeight > 4);
   }
   function restoreStv() { if (el.stvHome && el.stvBox.parentNode !== el.stvHome) el.stvHome.append(el.stvBox); }
   function goGuide(step) {
