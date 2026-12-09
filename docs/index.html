@@ -33,8 +33,8 @@
    "applicationCategory": "SportsApplication",
    "operatingSystem": "Google Chrome (Windows, macOS, ChromeOS)",
    "softwareVersion": "0.22.2",
-   "downloadUrl": "https://github.com/grinwatt/grinwatt/releases/latest/download/grinwatt.zip",
-   "fileSize": "210 KB",
+   "downloadUrl": "https://chromewebstore.google.com/detail/grinwatt/fakacoebigiofeefpkhmmlgcldjghkfc",
+   "installUrl": "https://chromewebstore.google.com/detail/grinwatt/fakacoebigiofeefpkhmmlgcldjghkfc",
    "inLanguage": "es",
    "image": "https://grinwatt.github.io/grinwatt/img/og.jpg",
    "isAccessibleForFree": true,
@@ -254,7 +254,7 @@
   .free li span { color: var(--mute); font-size: 15px; }
 
   /* Instalar: un paso cada vez */
-  .install { position: relative; height: 380vh; }
+  .install { position: relative; height: 240vh; }
   .install .pin { grid-template-columns: 5fr 7fr; grid-template-rows: auto 1fr auto; align-items: stretch; padding-top: clamp(40px, 6vh, 72px); padding-bottom: clamp(28px, 5vh, 56px); }
   .install .head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
   .steps { grid-column: 1 / -1; position: relative; }
@@ -379,7 +379,7 @@
         <a href="#instalar">Cómo instalarla</a>
         <a href="#preguntas">Preguntas</a>
       </nav>
-      <a class="btn get" href="https://github.com/grinwatt/grinwatt/releases/latest/download/grinwatt.zip" download data-mobile="Enviar enlace">Descargar<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M2 14.5h12"/></svg></a>
+      <a class="btn get" href="https://chromewebstore.google.com/detail/grinwatt/fakacoebigiofeefpkhmmlgcldjghkfc" data-mobile="Enviar enlace">Añadir a Chrome<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11"/></svg></a>
     </header>
 
     <div class="row">
@@ -387,10 +387,9 @@
       <div class="under">
         <p class="lede rise" style="--d:3">GrinWatt es una extensión gratis y de código abierto para Google Chrome. Conecta tu rodillo inteligente y tu banda de pulso por Bluetooth, y pon el vídeo que quieras.</p>
         <div class="dl rise" style="--d:4">
-          <a class="btn big get" href="https://github.com/grinwatt/grinwatt/releases/latest/download/grinwatt.zip" download data-mobile="Enviarme el enlace al ordenador">Descargar gratis para Chrome<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M2 14.5h12"/></svg></a>
-          <p class="label mute num">Versión <span data-v>0.22.2</span> · .zip · <span data-kb>210 KB</span> · Chrome de ordenador</p>
-          <p class="need">Necesitas un rodillo inteligente con Bluetooth: Wahoo KICKR, Tacx, Elite, Zwift Hub… <a href="rodillos-compatibles.html">¿Vale el tuyo?</a></p>
-          <p class="only-touch">GrinWatt funciona en Chrome de ordenador. Mándate el enlace y descárgala allí.</p>
+          <a class="btn big get" href="https://chromewebstore.google.com/detail/grinwatt/fakacoebigiofeefpkhmmlgcldjghkfc" data-mobile="Enviarme el enlace al ordenador">Añadir gratis a Chrome<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11"/></svg></a>
+          <p class="need"><a href="rodillos-compatibles.html">¿Sirve tu rodillo?</a></p>
+          <p class="only-touch">GrinWatt funciona en Chrome de ordenador. Mándate el enlace y añádela allí.</p>
         </div>
       </div>
     </div>
@@ -466,7 +465,7 @@
         <p class="giant num" aria-label="Cero euros">0<span>€</span></p>
       </div>
       <ul>
-        <li>Sin cuentas ni suscripción <span>Descargar y usar</span></li>
+        <li>Sin cuentas ni suscripción <span>Añadir y usar</span></li>
         <li>Sin anuncios ni rastreo <span><a href="privacidad.html">Privacidad</a></span></li>
         <li>Código abierto <span><a href="https://github.com/grinwatt/grinwatt">GitHub</a></span></li>
       </ul>
@@ -484,22 +483,20 @@
     <section id="instalar" class="dark">
       <div class="install" data-pin="5">
         <div class="pin row">
-          <div class="head"><h2 class="lg">Instálala en cinco pasos</h2><p class="label mute">Unos dos minutos</p></div>
+          <div class="head"><h2 class="lg">Instálala en un minuto</h2><p class="label mute">Desde la Chrome Web Store</p></div>
           <ol class="steps" style="list-style:none;margin:0;padding:0">
-            <li class="step on"><span class="n num" aria-hidden="true">01</span><div><h3 class="md">Descarga y descomprime</h3><p>Pulsa «<a href="https://github.com/grinwatt/grinwatt/releases/latest/download/grinwatt.zip" download>Descargar</a>» y abre el .zip. Sale una carpeta llamada «rodillo-overlay». Guárdala en Documentos y no le cambies el nombre.</p></div></li>
-            <li class="step"><span class="n num" aria-hidden="true">02</span><div><h3 class="md">Abre las extensiones de Chrome</h3><p>Escribe <code>chrome://extensions</code> en la barra de direcciones y pulsa Intro.</p></div></li>
-            <li class="step"><span class="n num" aria-hidden="true">03</span><div><h3 class="md">Activa el modo de desarrollador</h3><p>Es el interruptor de arriba a la derecha.</p></div></li>
-            <li class="step"><span class="n num" aria-hidden="true">04</span><div><h3 class="md">Carga la carpeta</h3><p>Pulsa «Cargar descomprimida» y elige la carpeta «rodillo-overlay». GrinWatt aparece en la lista.</p></div></li>
-            <li class="step"><span class="n num" aria-hidden="true">05</span><div><h3 class="md">Abre YouTube</h3><p>Pon cualquier vídeo. GrinWatt te recibe con una guía que conecta el rodillo y la banda de pulso paso a paso.</p></div></li>
+            <li class="step on"><span class="n num" aria-hidden="true">01</span><div><h3 class="md">Añádela a Chrome</h3><p>Pulsa «<a href="https://chromewebstore.google.com/detail/grinwatt/fakacoebigiofeefpkhmmlgcldjghkfc">Añadir a Chrome</a>». En la tienda, pulsa otra vez «Añadir a Chrome» y luego «Añadir extensión».</p></div></li>
+            <li class="step"><span class="n num" aria-hidden="true">02</span><div><h3 class="md">Fíjala en la barra</h3><p>Pulsa la pieza de puzle de arriba a la derecha y la chincheta de GrinWatt. Así tienes su icono siempre a mano.</p></div></li>
+            <li class="step"><span class="n num" aria-hidden="true">03</span><div><h3 class="md">Abre YouTube</h3><p>Pon cualquier vídeo. GrinWatt te recibe con una guía que conecta el rodillo y la banda de pulso paso a paso.</p></div></li>
           </ol>
           <div class="dots" role="group" aria-label="Pasos">
-            <button type="button" class="on" aria-label="Paso 1">01</button><button type="button" aria-label="Paso 2">02</button><button type="button" aria-label="Paso 3">03</button><button type="button" aria-label="Paso 4">04</button><button type="button" aria-label="Paso 5">05</button>
+            <button type="button" class="on" aria-label="Paso 1">01</button><button type="button" aria-label="Paso 2">02</button><button type="button" aria-label="Paso 3">03</button>
           </div>
         </div>
       </div>
       <div class="update row">
-        <p class="label mute">Para actualizar</p>
-        <div class="box"><p><b>Cambia los archivos de la carpeta y pulsa la flecha redonda de GrinWatt en <code>chrome://extensions</code>.</b></p><p>No pulses «Quitar»: borrarías tus ajustes, tu historial y tu conexión con Strava.</p></div>
+        <p class="label mute">Actualizaciones</p>
+        <div class="box"><p><b>Se actualiza sola desde la Chrome Web Store.</b></p><p>¿Tenías la versión de la carpeta? Añade la de la tienda y desactiva la antigua en <code>chrome://extensions</code>. La nueva empieza de cero: ajustes, historial y Strava no pasan de una a otra.</p></div>
       </div>
     </section>
 
@@ -515,11 +512,11 @@
     </section>
   </main>
 
-  <section class="cta row" aria-label="Descargar">
+  <section class="cta row" aria-label="Instalar">
     <h2 class="xl">Súbete al rodillo</h2>
     <div class="dl">
-      <a class="btn big ink get" href="https://github.com/grinwatt/grinwatt/releases/latest/download/grinwatt.zip" download data-mobile="Enviarme el enlace al ordenador">Descargar gratis para Chrome<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M2 14.5h12"/></svg></a>
-      <p class="label num">.zip · <span data-kb>210 KB</span> · <a href="#instalar">Cómo instalarla</a></p>
+      <a class="btn big ink get" href="https://chromewebstore.google.com/detail/grinwatt/fakacoebigiofeefpkhmmlgcldjghkfc" data-mobile="Enviarme el enlace al ordenador">Añadir gratis a Chrome<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11"/></svg></a>
+      <p class="label num">Gratis · Chrome Web Store · <a href="#instalar">Cómo instalarla</a></p>
     </div>
   </section>
 
@@ -546,7 +543,7 @@
   </footer>
 
   <script>
-    // En móvil y tableta GrinWatt no se puede instalar: los botones de descarga mandan el enlace
+    // En móvil y tableta GrinWatt no se puede instalar: los botones de instalar mandan el enlace
     // al ordenador (menú de compartir del teléfono) o, si no hay, lo copian.
     (function () {
       'use strict';
