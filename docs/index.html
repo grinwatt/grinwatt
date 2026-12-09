@@ -28,7 +28,7 @@
    "@type": "SoftwareApplication",
    "@id": "https://grinwatt.github.io/grinwatt/#app",
    "name": "GrinWatt",
-   "description": "Extensión gratuita y de código abierto para Google Chrome que muestra los vatios, el pulso, la cadencia y la velocidad de tu rodillo inteligente encima de cualquier vídeo de YouTube. Controla el rodillo en modo ERG, simula la pendiente de rutas reales y guarda la sesión para Strava.",
+   "description": "Extensión gratuita para Google Chrome que muestra los vatios, el pulso, la cadencia y la velocidad de tu rodillo inteligente encima de cualquier vídeo de YouTube. Controla el rodillo en modo ERG, simula la pendiente de rutas reales y guarda la sesión para Strava.",
    "url": "https://grinwatt.github.io/grinwatt/",
    "applicationCategory": "SportsApplication",
    "operatingSystem": "Google Chrome (Windows, macOS, ChromeOS)",
@@ -68,7 +68,15 @@
      "name": "¿Qué rodillos funcionan?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Casi todos los actuales: los que usan el estándar Bluetooth de máquinas de fitness (FTMS), como Wahoo KICKR, Tacx, Elite o Zwift Hub. Un medidor de potencia también sirve para ver tus vatios, sin controlar la resistencia."
+      "text": "Casi todos los actuales: los que usan el estándar Bluetooth de máquinas de fitness (FTMS), como Wahoo KICKR, Tacx, Elite o Zwift Hub. Un medidor de potencia también sirve para ver tus vatios, sin controlar la resistencia. Más sobre rodillos compatibles."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿En qué se diferencia de Zwift?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "GrinWatt es gratis y pone tus datos encima del vídeo de YouTube que tú elijas, en vez de un mundo virtual. No tiene carreras ni salidas en grupo. Comparación completa."
      }
     },
     {
@@ -81,10 +89,42 @@
     },
     {
      "@type": "Question",
-     "name": "¿En qué se diferencia de Zwift?",
+     "name": "¿Qué es el modo ERG?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "GrinWatt es gratis y pone tus datos encima del vídeo de YouTube que tú elijas, en vez de un mundo virtual. No tiene carreras ni salidas en grupo."
+      "text": "Es cuando el rodillo pone la resistencia por ti: si el intervalo pide 250 vatios, frena lo justo para que salgan 250, vayas a la cadencia que vayas. GrinWatt lo usa en los entrenos. Más sobre el modo ERG."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Y si no sé mi FTP?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "El FTP son los vatios que aguantas durante una hora. Si no lo sabes, pon una cifra aproximada: los entrenos se ajustan a ella y puedes cambiarla cuando quieras en Ajustes."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Funciona con Netflix u otras webs?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No, solo con YouTube. Ahí cabe casi todo: etapas, series, partidas, documentales o música."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿La actividad sube sola a Strava?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Solo si tienes Strava de pago: desde junio de 2026 Strava pide suscripción para conectar apps como esta. Si no, GrinWatt te guarda un archivo .fit y lo subes tú en strava.com en un momento."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Por qué es gratis?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Porque es un proyecto personal sin ingresos: no hay anuncios, ni versión de pago, ni datos que vender. La licencia te deja usarla gratis y no permite venderla ni usarla con fines comerciales."
      }
     },
     {
@@ -92,7 +132,7 @@
      "name": "¿Dónde van mis datos?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Se quedan en tu navegador. Solo salen si tú subes una actividad a Strava o a Garmin."
+      "text": "Se quedan en tu navegador. Solo salen si tú subes una actividad a Strava o a Garmin. Lo tienes todo en la política de privacidad."
      }
     }
    ]
@@ -190,7 +230,10 @@
   .top nav { display: flex; gap: 30px; }
   .top nav a { text-decoration: none; font-size: 14px; color: var(--mute-dk); transition: color .15s; }
   .top nav a:hover { color: var(--bone); }
-  .hero h1 { margin-top: clamp(40px, 6vw, 96px); max-width: 11ch; }
+  .hero h1 { margin: clamp(40px, 6vw, 96px) 0 0; font-weight: 600; }
+  .hero h1 .kick { display: block; margin-bottom: clamp(16px, 2vw, 28px); color: var(--y); }
+  .hero h1 .xl { display: block; font-size: clamp(54px, 8.6vw, 150px); }
+  .hero h1 .xl span { display: block; color: var(--mute-dk); }
   .hero .under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 32px; margin-top: clamp(28px, 3.5vw, 52px); padding-bottom: clamp(36px, 4.5vw, 64px); }
   .hero .lede { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.4; max-width: 34ch; margin: 0; color: rgba(246, 245, 240, .82); }
   .dl { display: grid; gap: 10px; justify-items: end; }
@@ -301,6 +344,16 @@
   .foot .cols .label { margin-bottom: 10px; }
   .foot .big { display: block; width: 100%; height: auto; margin-top: clamp(56px, 8vw, 120px); padding-bottom: clamp(20px, 3vw, 40px); color: var(--bone); }
 
+  .fit { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(24px, 4vw, 72px); padding-top: clamp(72px, 9vw, 140px); padding-bottom: clamp(72px, 9vw, 140px); border-top: 1px solid var(--line); }
+  .fit .lg { max-width: 12ch; }
+  .fit .lg span { color: var(--mute); }
+  .fit .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 3vw, 48px); }
+  .fit ul { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--ink); }
+  .fit li { display: grid; grid-template-columns: 28px 1fr; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 17px; line-height: 1.4; }
+  .fit li::before { content: "✓"; font-weight: 600; }
+  .fit .no li::before { content: "—"; color: var(--mute); }
+  .fit li small { display: block; color: var(--mute); font-size: 14px; }
+  .fit a { color: inherit; }
   @media (max-width: 900px) {
     .top nav { display: none; }
     .hero .under { flex-direction: column; align-items: stretch; }
@@ -315,7 +368,7 @@
     .flist .m-only { display: block; margin: 0 0 24px; border-radius: 16px; background: var(--ink); padding: 14px; }
     .flist .m-only img { border-radius: 10px; }
     .say { min-height: 0; }
-    .say .txt, .free, .update, .faq, .about { grid-template-columns: 1fr; }
+    .say .txt, .free, .update, .faq, .about, .fit, .fit .cols2 { grid-template-columns: 1fr; }
     .need, .only-touch { text-align: left; }
     .say .art img { transform: none; }
     .say .art.tall img { max-height: none; width: 100%; max-width: 520px; }
@@ -376,6 +429,7 @@
       </svg></a>
       <nav aria-label="Secciones">
         <a href="#que-hace">Qué hace</a>
+        <a href="#requisitos">Qué necesitas</a>
         <a href="#instalar">Cómo instalarla</a>
         <a href="#preguntas">Preguntas</a>
       </nav>
@@ -383,9 +437,9 @@
     </header>
 
     <div class="row">
-      <h1 class="xl rise" style="--d:1">Entrena en tu <span class="y">rodillo</span> viendo YouTube</h1>
+      <h1 class="rise" style="--d:1"><span class="label kick">Entrena en tu rodillo viendo YouTube</span><span class="xl">Piernas a 290&nbsp;W. <span>Cabeza donde quieras.</span></span></h1>
       <div class="under">
-        <p class="lede rise" style="--d:3">GrinWatt es una extensión gratis y de código abierto para Google Chrome. Conecta tu rodillo inteligente y tu banda de pulso por Bluetooth, y pon el vídeo que quieras.</p>
+        <p class="lede rise" style="--d:3">Una hora de rodillo da para dos cosas: entrenar y ver esa etapa, esa serie o esa partida. GrinWatt es una extensión gratis para Chrome que pinta tus vatios y tu pulso encima de YouTube. Sin cuenta y sin suscripción.</p>
         <div class="dl rise" style="--d:4">
           <a class="btn big get" href="https://github.com/grinwatt/grinwatt/releases/latest/download/grinwatt.zip" download data-mobile="Enviarme el enlace al ordenador">Descargar gratis para Chrome<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 7.5 8 12l4.5-4.5M2 14.5h12"/></svg></a>
           <p class="label mute num">Versión <span data-v>0.22.2</span> · .zip · <span data-kb>210 KB</span> · Chrome de ordenador</p>
@@ -468,8 +522,35 @@
       <ul>
         <li>Sin cuentas ni suscripción <span>Descargar y usar</span></li>
         <li>Sin anuncios ni rastreo <span><a href="privacidad.html">Privacidad</a></span></li>
-        <li>Código abierto <span><a href="https://github.com/grinwatt/grinwatt">GitHub</a></span></li>
+        <li>Código a la vista <span><a href="https://github.com/grinwatt/grinwatt">GitHub</a></span></li>
       </ul>
+    </section>
+
+    <section id="requisitos" class="fit row" aria-labelledby="requisitos-t">
+      <div>
+        <p class="label mute">Antes de descargar</p>
+        <h2 id="requisitos-t" class="lg">El rodillo no es la carretera. <span>Ni falta que hace.</span></h2>
+      </div>
+      <div class="cols2">
+        <div>
+          <p class="label">Lo que necesitas</p>
+          <ul>
+            <li><span>Un ordenador con Bluetooth<small>Windows, Mac o Chromebook</small></span></li>
+            <li><span>Google Chrome<small>El de ordenador: en el móvil y el iPad no funciona</small></span></li>
+            <li><span>Un rodillo inteligente con Bluetooth<small>Wahoo, Tacx, Elite, Zwift Hub… <a href="rodillos-compatibles.html">¿Vale el tuyo?</a></small></span></li>
+            <li><span>Una banda de pulso<small>Opcional</small></span></li>
+          </ul>
+        </div>
+        <div class="no">
+          <p class="label">Lo que no hace</p>
+          <ul>
+            <li><span>Mundo virtual ni avatar<small>La pantalla es tu vídeo de YouTube</small></span></li>
+            <li><span>Carreras ni salidas en grupo<small>Entrenas a tu aire</small></span></li>
+            <li><span>Tocar tu vídeo<small>No lo pausa ni lo acelera: eso lo decides tú</small></span></li>
+            <li><span>Pedirte una cuenta<small>Tus datos se quedan en tu navegador</small></span></li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <section class="about row" aria-labelledby="por-que">
@@ -477,7 +558,7 @@
       <div>
         <h2 id="por-que" class="lg">Hecha por un ciclista que se aburría en el rodillo</h2>
         <p>Soy Sergio y entreno en rodillo en casa. Las apps de siempre me aburrían: quería ver lo que me apeteciera, una etapa, una serie o una partida, sin dejar de ver mis vatios. Así nació GrinWatt.</p>
-        <p>Es gratis, no pide cuenta y el código está en <a href="https://github.com/grinwatt/grinwatt">GitHub</a>. Si la pruebas, cuéntame qué tal en <a href="https://www.instagram.com/grinwatt/">Instagram</a>.</p>
+        <p>Es gratis, no pide cuenta y puedes leer el código en <a href="https://github.com/grinwatt/grinwatt">GitHub</a>. Si la pruebas, cuéntame qué tal en <a href="https://www.instagram.com/grinwatt/">Instagram</a>.</p>
       </div>
     </section>
 
@@ -510,6 +591,11 @@
         <div><dt>¿Qué rodillos funcionan?</dt><dd>Casi todos los actuales: los que usan el estándar Bluetooth de máquinas de fitness (FTMS), como Wahoo KICKR, Tacx, Elite o Zwift Hub. Un medidor de potencia también sirve para ver tus vatios, sin controlar la resistencia. <a href="rodillos-compatibles.html">Más sobre rodillos compatibles</a>.</dd></div>
         <div><dt>¿En qué se diferencia de Zwift?</dt><dd>GrinWatt es gratis y pone tus datos encima del vídeo de YouTube que tú elijas, en vez de un mundo virtual. No tiene carreras ni salidas en grupo. <a href="alternativa-a-zwift.html">Comparación completa</a>.</dd></div>
         <div><dt>¿Funciona en el iPad o en el móvil?</dt><dd>No. Solo en Chrome de ordenador, que es el único navegador que conecta con el rodillo desde una web.</dd></div>
+        <div><dt>¿Qué es el modo ERG?</dt><dd>Es cuando el rodillo pone la resistencia por ti: si el intervalo pide 250 vatios, frena lo justo para que salgan 250, vayas a la cadencia que vayas. GrinWatt lo usa en los entrenos. <a href="modo-erg.html">Más sobre el modo ERG</a>.</dd></div>
+        <div><dt>¿Y si no sé mi FTP?</dt><dd>El FTP son los vatios que aguantas durante una hora. Si no lo sabes, pon una cifra aproximada: los entrenos se ajustan a ella y puedes cambiarla cuando quieras en Ajustes.</dd></div>
+        <div><dt>¿Funciona con Netflix u otras webs?</dt><dd>No, solo con YouTube. Ahí cabe casi todo: etapas, series, partidas, documentales o música.</dd></div>
+        <div><dt>¿La actividad sube sola a Strava?</dt><dd>Solo si tienes Strava de pago: desde junio de 2026 Strava pide suscripción para conectar apps como esta. Si no, GrinWatt te guarda un archivo .fit y lo subes tú en strava.com en un momento.</dd></div>
+        <div><dt>¿Por qué es gratis?</dt><dd>Porque es un proyecto personal sin ingresos: no hay anuncios, ni versión de pago, ni datos que vender. La licencia te deja usarla gratis y no permite venderla ni usarla con fines comerciales.</dd></div>
         <div><dt>¿Dónde van mis datos?</dt><dd>Se quedan en tu navegador. Solo salen si tú subes una actividad a Strava o a Garmin. Lo tienes todo en la <a href="privacidad.html">política de privacidad</a>.</dd></div>
       </dl>
     </section>
