@@ -7,3 +7,11 @@ Extensión gratuita para Google Chrome en ordenador. Pone encima de YouTube una 
 **Descarga e instrucciones:** https://grinwatt.github.io/grinwatt/ (o lee [INSTRUCCIONES.txt](INSTRUCCIONES.txt)).
 
 Tus datos se quedan en tu navegador. Solo salen si tú subes una actividad a Strava o a Garmin Connect.
+
+## Licencia
+
+GrinWatt se publica con la licencia [PolyForm Noncommercial 1.0.0](LICENSE) (SPDX: `PolyForm-Noncommercial-1.0.0`). Puedes ver el código, usarlo, modificarlo y compartirlo gratis para cualquier fin no comercial: uso personal, aficiones, estudio o entidades sin ánimo de lucro. No se permite el uso comercial, como venderlo o meterlo en un producto o servicio de pago. Si quieres usarlo con fines comerciales, pregunta antes.
+
+No es una licencia «open source» en sentido estricto: el código es visible, pero el uso comercial está reservado.
+
+Las tipografías incluidas (Archivo e Inter Tight) tienen su propia licencia, la SIL Open Font License (ver `fonts/OFL.txt`).
