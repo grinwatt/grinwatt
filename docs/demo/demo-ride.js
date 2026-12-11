@@ -118,7 +118,7 @@
       await I.openRouteLibrary();
       setTimeout(function () {
         var root = host.shadowRoot;
-        var tab = Array.prototype.find.call(root.querySelectorAll('button'), function (b) { return b.textContent.trim() === 'Caras'; });
+        var tab = Array.prototype.find.call(root.querySelectorAll('button'), function (b) { return b.textContent.trim() === 'Emojis'; });
         if (tab) tab.click();
       }, 300);
     }

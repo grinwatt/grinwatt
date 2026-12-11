@@ -1,4 +1,4 @@
-// GrinWatt v0.22.2
+// GrinWatt v0.23.0
 // Panel sobre YouTube con los datos del Wahoo KICKR y del pulsómetro,
 // ERG inteligente (<45 rpm), perfil de rutas por pendiente con aviso de rampas, W/kg,
 // hidratación por esfuerzo (kJ) y subida a Strava y Garmin Connect (FIT).
@@ -7,6 +7,8 @@
 // v0.19: nuevo nombre (GrinWatt) y diseño de Figma: solo barra horizontal, que sin ratón se
 // reduce a una línea; iconos de dispositivo ocultos al conectar; sin marchas virtuales; voz más
 // natural y circuito «Sonrisa».
+// v0.23: otras plataformas (Garmin, Wahoo, TrainingPeaks, COROS u otra) con pasos para subir el .fit,
+//        guía para subir a Strava gratis y 14 circuitos emoji ordenados de fácil a duro.
 // v0.22: revisión antes de publicar: sin repeticiones (conectar, bibliotecas, historial), Ajustes con
 //        textos de 14 px, entrenos con nombres propios, logo animado la primera vez.
 // v0.21: guía de inicio (bienvenida, tu perfil, conectar, modo y entreno o ruta) y panel más fácil:
@@ -62,10 +64,104 @@
   ];
   const DEFAULT_PREFS = {
     layout: 'bar', size: 'm', scale: 1.0, tint: 0.48,
-    video: 'off', refSpeed: 30, alerts: 'sound', water: 20, weight: 75, speedModel: 'physics', voice: true, lthr: 0, autohide: true, garmin: false,
+    video: 'off', refSpeed: 30, alerts: 'sound', water: 20, weight: 75, speedModel: 'physics', voice: true, lthr: 0, autohide: true, garmin: false, platform: 'none',
     show: { time: true, dist: true, hr: true, cad: true, avg: true, speed: true, avgspd: true },
     metricsV: 2
   };
+
+  // Plataformas donde guardar las salidas además de Strava. Garmin Connect se rellena sola (en pruebas);
+  // en las demás, el resumen explica paso a paso cómo subir el archivo .fit que se descarga al guardar.
+  // Cada paso es una lista de trozos: texto, o [texto, url] para un enlace. «{f}» es el nombre del archivo.
+  const PLATFORMS = {
+    none: { label: 'Ninguna, solo Strava' },
+    garmin: {
+      label: 'Garmin Connect', beta: true,
+      blurb: 'Al guardar, abre Garmin Connect con el archivo ya puesto. Si tu Garmin está unido a TrainingPeaks, también llega allí. Está en pruebas.',
+      steps: [
+        ['Al guardar se abre otra pestaña con Garmin Connect y el archivo ya puesto. Si no has iniciado sesión, entra y vuelve a pulsar «Descargar otra vez».'],
+        ['Si no se pone solo: abre ', ['la importación de Garmin Connect', 'https://connect.garmin.com/modern/import-data'], ', arrastra «{f}» desde Descargas y pulsa «Importar».']
+      ]
+    },
+    wahoo: {
+      label: 'Wahoo',
+      blurb: 'La app de Wahoo solo importa archivos desde el móvil. Lo más cómodo: únela a Strava y cada salida que subas allí aparecerá sola en Wahoo, también con Strava gratis.',
+      steps: [
+        ['Lo más fácil, una sola vez: en la app de Wahoo ve a Hoy › Ajustes › Apps autorizadas › Strava y conéctala. Desde entonces, lo que subas a Strava aparece solo en tu historial de Wahoo (con el título «Uploaded File»).'],
+        ['Sin Strava: pásate «{f}» al móvil (AirDrop, correo o la nube). En la app de Wahoo abre Historial, pulsa + arriba a la izquierda, «Upload» › «Upload .fit file» y elígelo.']
+      ]
+    },
+    trainingpeaks: {
+      label: 'TrainingPeaks',
+      blurb: 'Al guardar, te explicamos cómo subirla: basta con arrastrar el archivo a tu calendario.',
+      steps: [
+        ['Abre ', ['tu calendario de TrainingPeaks', 'https://app.trainingpeaks.com/'], '.'],
+        ['Arrastra «{f}» desde Descargas al día de hoy. Si tenías un entreno planificado, se emparejan solos.'],
+        ['También puedes abrir el entreno del día y pulsar «Upload» › «Browse».']
+      ]
+    },
+    coros: {
+      label: 'COROS',
+      blurb: 'Al guardar, te explicamos cómo subirla a COROS Training Hub desde el ordenador.',
+      steps: [
+        ['Entra en ', ['COROS Training Hub', 'https://t.coros.com/login'], ' con tu cuenta de COROS.'],
+        ['Ve a «Activity List» y pulsa «Import Data» › «Select File».'],
+        ['Elige «{f}» en Descargas y espera a que termine de subir.']
+      ]
+    },
+    otra: {
+      label: 'Otra',
+      blurb: 'El archivo .fit vale para casi todas: intervals.icu, TrainerRoad, Polar, Suunto… Al guardar lo tienes en Descargas.',
+      steps: [
+        ['Abre tu plataforma en el ordenador y busca «Importar», «Subir archivo» o «Upload».'],
+        ['Elige «{f}» en tu carpeta Descargas.'],
+        ['Si solo tiene app de móvil, pásate el archivo al móvil (AirDrop, correo o la nube) e impórtalo desde allí.']
+      ]
+    }
+  };
+  const PLATFORM_ORDER = ['none', 'garmin', 'wahoo', 'trainingpeaks', 'coros', 'otra'];
+
+  function setPlatform(v) {
+    S.prefs.platform = PLATFORMS[v] ? v : 'none';
+    S.prefs.garmin = S.prefs.platform === 'garmin';
+    S.prefs.garminExplicit = true;
+  }
+
+  function platformSelect(after, live = true) {
+    const sel = h('select', { 'aria-label': 'Tu otra plataforma de entreno' },
+      PLATFORM_ORDER.map((k) => h('option', { value: k }, PLATFORMS[k].label)));
+    sel.value = S.prefs.platform || 'none';
+    sel.addEventListener('change', () => { setPlatform(sel.value); after(); });
+    if (live) refreshers.push(() => { sel.value = S.prefs.platform || 'none'; });
+    return sel;
+  }
+
+  // Pasos con enlaces, sin innerHTML
+  function howtoSteps(steps, file) {
+    return h('ol', { class: 'stv-steps sm-howto-steps' }, steps.map((parts) => h('li', {}, parts.map((x) => (Array.isArray(x)
+      ? h('a', { href: x[1], target: '_blank', rel: 'noopener' }, x[0])
+      : x.replace('{f}', file))))));
+  }
+
+  // Cómo subir la actividad: Strava gratis (sin conectar) y la otra plataforma elegida
+  function uploadHowto(file) {
+    const cards = [];
+    if (!STV.connected) {
+      cards.push(h('div', { class: 'sm-howto-card' },
+        h('h4', {}, 'Strava, gratis'),
+        howtoSteps([
+          ['Pulsa «Subir a Strava» (abajo) o abre ', ['strava.com/upload', 'https://www.strava.com/upload/select'], ' e inicia sesión.'],
+          ['Pulsa «Seleccionar archivos» y elige «{f}» en Descargas. También puedes arrastrarlo desde la barra de descargas de Chrome.'],
+          ['Ponle título si quieres y pulsa «Guardar y ver». Strava tarda un minuto en procesarla.']
+        ], file),
+        h('p', { class: 'help' }, 'No hace falta Strava de pago: la subida a mano es gratis. Solo la subida automática necesita suscripción.')));
+    }
+    const p = PLATFORMS[S.prefs.platform];
+    if (p && p.steps) {
+      cards.push(h('div', { class: 'sm-howto-card' }, h('h4', {}, p.label), howtoSteps(p.steps, file)));
+    }
+    if (!cards.length) return null;
+    return h('section', { class: 'sm-howto' }, h('h3', {}, 'Cómo subirla'), cards);
+  }
 
   // ---------------------------------------------------------------------------
   // Estado
@@ -1290,9 +1386,9 @@
         h('p', { class: 'help' }, 'Alt+P pausar · Alt+L vuelta · Alt+S saltar · Alt+↑/↓ intensidad ±5 % · Alt+V ventana flotante · Alt+H mostrar/ocultar.'))),
     accounts: h('div', { class: 'tab-panel', role: 'tabpanel' },
       row('Strava', (el.stvBox = h('div', { class: 'stv' }))),
-      row('Garmin Connect',
-        segmented([[true, 'Sí, al guardar'], [false, 'No']], () => S.prefs.garmin, (v) => { S.prefs.garmin = v; S.prefs.garminExplicit = true; }),
-        h('p', { class: 'help' }, 'Al guardar, abre Garmin Connect con el archivo ya puesto. Si tu Garmin está unido a TrainingPeaks, también llega allí. Está en pruebas.')))
+      row('Tu otra plataforma',
+        h('div', { class: 'voice-pick' }, (el.platSel = platformSelect(() => { savePrefs(); refreshers.forEach((f) => f()); }))),
+        (el.platHelp = h('p', { class: 'help' }))))
   };
   const tabBtns = TABS.map(([id, label]) => {
     const b = h('button', { type: 'button', role: 'tab', id: `ro-tab-${id}` }, label);
@@ -1354,6 +1450,11 @@
     const v = Math.round(Number(el.refSpeed.value));
     if (v >= 10 && v <= 60) { S.prefs.refSpeed = v; savePrefs(); }
     el.refSpeed.value = String(S.prefs.refSpeed);
+  });
+
+  refreshers.push(() => {
+    const p = PLATFORMS[S.prefs.platform];
+    el.platHelp.textContent = p && p.blurb ? p.blurb : 'Si guardas tus salidas en Garmin, Wahoo, TrainingPeaks, COROS u otra, elígela: al guardar te explicamos cómo subirla.';
   });
 
   function renderStravaSettings() {
@@ -2006,7 +2107,7 @@
     // La primera vez Chrome puede preguntar si YouTube puede descargar varios archivos: hay que permitirlo.
     setTimeout(() => shareImage(), 600);
     if (STV.connected && STV.auto) uploadToStrava();
-    if (S.prefs.garmin) sendToGarmin();
+    if (S.prefs.platform === 'garmin') sendToGarmin();
   }
 
   // ---------------------------------------------------------------------------
@@ -2270,6 +2371,7 @@
           nameInput),
         iconBtn('close', 'Cerrar resumen', closeSummary)),
       h('div', { class: 'sm-body' },
+        SUM.saved && S.lastName ? uploadHowto(S.lastName) : null,
         hero,
         powerChart(SUM.samples, S.ftp),
         h('section', { class: 'sm-zones' }, h('h3', {}, 'Tiempo en zonas'), zbar, zleg),
@@ -2694,9 +2796,10 @@
 
   // Categorías por tipo de perfil (metros de subida por km: llano < 5, ondulado 5–15, media 15–30,
   // puerto > 30). «Circuitos» reúne las que se repiten sin fin. Las categorías vacías no se muestran.
-  // «Caras» son los circuitos que dibujan una cara en el mapa. Dentro de cada categoría las rutas
+  // «Emojis» (categoría caras) son los circuitos que dibujan un emoji en el mapa, de más fácil a
+  // más duro (rank). Dentro de cada categoría las rutas
   // van de menos a más desnivel.
-  const RTLIB_CATS = [['todas', 'Todas'], ['caras', 'Caras'], ['llano', 'Llano'], ['ondulado', 'Ondulado'], ['media', 'Media montaña'], ['puerto', 'Puertos'], ['circuitos', 'Circuitos ∞'], ['mias', 'Mis rutas']];
+  const RTLIB_CATS = [['todas', 'Todas'], ['caras', 'Emojis'], ['llano', 'Llano'], ['ondulado', 'Ondulado'], ['media', 'Media montaña'], ['puerto', 'Puertos'], ['circuitos', 'Circuitos ∞'], ['mias', 'Mis rutas']];
   const isLoopRoute = (r) => !!r.loop || isClosedRoute(r.lat, r.lon);
   const RTLIB = { cat: 'todas', mine: [] };
 
@@ -2754,7 +2857,7 @@
     const scale = 80 / Math.max(spanX, spanY);
     const offX = (100 - spanX * scale) / 2;
     const offY = (100 - spanY * scale) / 2;
-    const step = Math.max(1, Math.floor(lat.length / 120));
+    const step = Math.max(1, Math.floor(lat.length / 400));
     const pts = [];
     for (let i = 0; i < lat.length; i += step) {
       const x = offX + (lon[i] - minLon) * cosLat * scale;
@@ -2812,7 +2915,7 @@
 
   function buildRouteLibrary() {
     const catOrder = (c) => { const i = RTLIB_CATS.findIndex(([id]) => id === c); return i < 0 ? 99 : i; };
-    const presets = (globalThis.RO_ROUTES || []).slice().sort((a, b) => (catOrder(a.cat) - catOrder(b.cat)) || (a.gain - b.gain));
+    const presets = (globalThis.RO_ROUTES || []).slice().sort((a, b) => (catOrder(a.cat) - catOrder(b.cat)) || ((a.rank || 0) - (b.rank || 0)) || (a.gain - b.gain));
     const mine = RTLIB.mine.map((w) => ({ ...w, cat: 'mias', area: 'GPX propio', mine: true }));
     const inCat = (id) => (id === 'todas' ? [...mine, ...presets]
       : id === 'mias' ? mine
@@ -2859,7 +2962,7 @@
       h('header', { class: 'sm-head' },
         h('div', {},
           h('h2', { class: 'sm-title' }, 'Rutas'),
-          h('p', { class: 'sm-sub' }, `Rutas reales de Cataluña y caras dibujadas en el mapa que se repiten sin fin. Tiempo estimado a 200 W para ${riderKg} kg.`)),
+          h('p', { class: 'sm-sub' }, `Rutas reales de Cataluña y emojis dibujados en el mapa que se repiten sin fin. Tiempo estimado a 200 W para ${riderKg} kg.`)),
         iconBtn('close', 'Cerrar', closeSummary)),
       h('div', { class: 'sm-body' }, chips, items.length ? h('div', { class: 'lib-grid' }, cards) : empty),
       h('div', { class: 'sm-actions' },
@@ -3796,15 +3899,14 @@
         h('p', { class: 'g-help' }, 'Para que se suba sola, Strava exige desde junio de 2026 una suscripción de pago. Si la tienes, conéctala ahora: se tarda unos tres minutos.'),
         gBtn('Tengo Strava de pago: conectar', () => { G.strava = true; renderStravaSettings(); renderGuide(true); }, 'secondary block')];
     }
-    const garmin = h('div', { class: 'g-seg' }, [[true, 'Sí, al guardar'], [false, 'No']].map(([v, l]) => h('button', {
-      type: 'button', 'aria-pressed': String(!!S.prefs.garmin === v),
-      onclick: () => { S.prefs.garmin = v; S.prefs.garminExplicit = true; savePrefs(); refreshers.forEach((f) => f()); renderGuide(true); }
-    }, l)));
+    const plat = PLATFORMS[S.prefs.platform] || PLATFORMS.none;
     return gCard(1, '¿Dónde guardamos tus salidas?', 'Al terminar, GrinWatt guarda la actividad en tu ordenador y te ayuda a subirla. Puedes configurarlo ahora o más tarde en Ajustes.',
       h('div', { class: 'g-stack' },
         h('div', { class: 'g-box' }, h('div', { class: 'g-label' }, h('b', {}, 'Strava')), h('p', { class: 'g-help' }, 'Sube la salida con su mapa y tus datos.'), ...strava),
-        h('div', { class: 'g-box' }, h('div', { class: 'g-label' }, h('b', {}, 'Garmin Connect'), gTag('En pruebas')),
-          h('p', { class: 'g-help' }, 'Al guardar, abre Garmin Connect con el archivo ya puesto. Si tu Garmin está unido a TrainingPeaks, también llega allí.'), garmin)),
+        h('div', { class: 'g-box' }, h('div', { class: 'g-label' }, h('b', {}, '¿Usas otra plataforma?'), plat.beta ? gTag('En pruebas') : null),
+          h('p', { class: 'g-help' }, 'Garmin, Wahoo, TrainingPeaks, COROS… Elige la tuya y, al guardar, te decimos cómo subirla.'),
+          h('div', { class: 'voice-pick g-plat' }, platformSelect(() => { savePrefs(); refreshers.forEach((f) => f()); renderGuide(true); }, false)),
+          plat.blurb ? h('p', { class: 'g-help' }, plat.blurb) : null)),
       gFoot({ label: 'Siguiente: conectar el rodillo', onclick: () => goGuide('connect'), back: () => goGuide('profile'), link: ['Ahora no', () => goGuide('connect')] }));
   }
 
@@ -3918,7 +4020,7 @@
   }
   function gRtItems() {
     const catOrder = (c) => { const i = RTLIB_CATS.findIndex(([id]) => id === c); return i < 0 ? 99 : i; };
-    const presets = (globalThis.RO_ROUTES || []).slice().sort((a, b) => (catOrder(a.cat) - catOrder(b.cat)) || (a.gain - b.gain));
+    const presets = (globalThis.RO_ROUTES || []).slice().sort((a, b) => (catOrder(a.cat) - catOrder(b.cat)) || ((a.rank || 0) - (b.rank || 0)) || (a.gain - b.gain));
     const mine = RTLIB.mine.map((r) => ({ ...r, cat: 'mias' }));
     const id = G.rtCat;
     return id === 'todas' ? [...mine, ...presets] : id === 'mias' ? mine : id === 'circuitos' ? [...mine, ...presets].filter(isLoopRoute) : presets.filter((p) => p.cat === id);
@@ -4140,6 +4242,8 @@
       S.prefs = { ...S.prefs, ...p, show: { ...S.prefs.show, ...(p.show || {}) } };
       if (typeof p.tint !== 'number') S.prefs.tint = DEFAULT_PREFS.tint;
       if (!p.metricsV) { S.prefs.show.avg = true; S.prefs.show.avgspd = true; S.prefs.metricsV = 2; }
+      if (!PLATFORMS[p.platform]) S.prefs.platform = p.garmin ? 'garmin' : 'none';
+      S.prefs.garmin = S.prefs.platform === 'garmin';
       delete S.prefs.bg;
       delete S.prefs.barPos;
     }
@@ -4176,7 +4280,7 @@
     _internals: {
       S, T, H, C, WO, R, V, A, SUM, STV, LIB, openLibrary, openRouteLibrary, workoutTSS, uploadToStrava, parseGPX, loadRouteText, computeStats, openSummary, openHistory, fitnessSeries, parseIndoorBikeData, parseCyclingPower, parseZWO, parseErgMrc, loadWorkoutText,
       onIndoorBikeData, onCyclingPower, onHeartRate, onCpResponse, buildFIT, tick, render, applyPrefs, savePrefs, PHYS, physicsStep, VOICE, LIVE, liveRecords, loadLivePrior, renderShareCanvas, shareImage, speak,
-      usePresetRoute, useWorkout, presetSegs, spanishVoices, testVoice, buildRouteLibrary, buildLibrary, G, openGuide, closeGuide, goGuide, openMenu, closeMenu
+      usePresetRoute, useWorkout, presetSegs, spanishVoices, testVoice, buildRouteLibrary, buildLibrary, G, openGuide, closeGuide, goGuide, openMenu, closeMenu, buildSummary, setPlatform
     }
   };
   init();

@@ -1,4 +1,4 @@
-/* GrinWatt — barra de cristal ahumado (v0.22.2)
+/* GrinWatt — barra de cristal ahumado (v0.23.0)
    Vive dentro de un Shadow DOM: YouTube no toca estos estilos. */
 
 :host { all: initial; }
@@ -1359,3 +1359,14 @@ input.g-big::placeholder { color: var(--ink-3); }
 /* Botón de cerrar igual en resumen, historial y bibliotecas que en la guía */
 .summary .icon-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); }
 .summary .icon-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+/* ---------- Resumen: cómo subir la actividad (Strava gratis y otras plataformas) ---------- */
+.sm-howto { margin: 4px 0 22px; }
+.sm-howto h3 { margin: 0 0 9px; font-size: 13px; font-weight: 620; color: var(--ink-2); }
+.sm-howto-card { padding: 12px 14px 4px; margin-bottom: 8px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+.sm-howto-card h4 { margin: 0 0 6px; font-size: 13.5px; font-weight: 620; color: var(--ink); }
+.sm-howto-card .help { margin: 0 0 10px; }
+.sm-howto-steps { font-size: 12.5px; }
+.sm-howto-steps a { text-decoration: underline; }
+.guide .g-plat select { height: 40px; font-size: 14px; }
+.sm-howto-card .help { max-width: none; }
