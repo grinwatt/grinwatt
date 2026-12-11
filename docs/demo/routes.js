@@ -1,7 +1,7 @@
 // Biblioteca de rutas reales de Barcelona y Cataluña para GrinWatt.
 // Cada ruta tiene puntos [lat, lon, altitud_m] que se interpolan cada 10 m al cargarla.
 // loop: true = circuito cerrado que se repite sin fin (las rutas cerradas se detectan solas).
-// virtual: true = circuito inventado por GrinWatt (las Caras). Sus coordenadas están en el mar,
+// virtual: true = circuito inventado por GrinWatt (los Emojis). Sus coordenadas están en el mar,
 // entre Barcelona y Menorca, para que Strava dibuje el mapa sin que parezca una salida real.
 (() => {
   'use strict';
@@ -273,76 +273,233 @@
     }
   ];
 
-  // Categoría «Caras»: circuitos que en el mapa (y en Strava) dibujan una cara, como el logo de
-  // GrinWatt. Siguen el dibujo de Sergio en Figma: un círculo de 1,1 km de radio, dos ojos ovalados
-  // que cuelgan de la frente y una boca unida a la barbilla (se entra y se sale por el mismo tramo).
-  // Están en fila, en mitad del mar entre Barcelona y Mallorca, al sur de los otros circuitos.
-  // Cuanto más triste la cara, más desnivel: la frente es la parte alta y la barbilla la baja.
-  function facePts(lon, rise, mouth) {
-    const C = [40.56, lon];
-    const RM = 1100;                      // radio de la cara en metros
-    const kLat = RM / 111320, kLon = RM / (111320 * Math.cos(C[0] * Math.PI / 180));
+  // Categoría «Emojis»: circuitos que en el mapa (y en Strava) dibujan un emoji, como el logo de
+  // GrinWatt. Cada uno es un contorno (la cara, el pulgar, la llama…) y sus detalles (ojos, boca,
+  // lágrimas…). A cada detalle se llega por el punto más cercano del contorno y se vuelve por el
+  // mismo tramo, así que todo es una sola vuelta que se repite sin fin.
+  // Están en fila, en mitad del mar entre Barcelona y Menorca, al sur de los otros circuitos.
+  // Van de más fácil a más duro según lo que transmite cada emoji: del angelito, casi llano, a la
+  // caca, que es como se acaba tras subirlo. La parte alta del dibujo es la alta de la ruta.
+  const TAU = Math.PI * 2;
+  // Arco de elipse (centro cx,cy; radios rx,ry) de a0 a a1, con los dos extremos
+  function arcE(cx, cy, rx, ry, a0, a1, n) {
     const out = [];
-    // Sube de la barbilla a la frente en forma de S: suave abajo y arriba (los ojos), más dura a media altura
-    const ele = (x, y) => 40 + rise * (1 - Math.cos((Math.PI * (Math.max(-1, Math.min(1, y)) + 1)) / 2)) / 2;
-    const add = (x, y) => out.push([Math.round((C[0] + y * kLat) * 1e6) / 1e6, Math.round((C[1] + x * kLon) * 1e6) / 1e6, Math.round(ele(x, y) * 10) / 10]);
-    const line = (x0, y0, x1, y1, n) => { for (let i = 1; i <= n; i += 1) add(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n); };
-    // Arco de circunferencia (centro cx,cy, radio r) de a0 a a1 en radianes
-    const arc = (cx, cy, r, a0, a1, n) => { for (let i = 1; i <= n; i += 1) { const a = a0 + ((a1 - a0) * i) / n; add(cx + r * Math.cos(a), cy + r * Math.sin(a)); } };
-    const eye = (ex) => {
-      const sy = Math.sqrt(1 - ex * ex), top = 0.45, cy = 0.25, rx = 0.1, ry = 0.2;
-      line(ex, sy, ex, top, 8);                                    // de la frente al ojo, en vertical
-      for (let i = 1; i <= 28; i += 1) {                           // vuelta al óvalo
-        const a = Math.PI / 2 + (ex > 0 ? -1 : 1) * (i / 28) * 2 * Math.PI;
-        add(ex + rx * Math.cos(a), cy + ry * Math.sin(a));
-      }
-      line(ex, top, ex, sy, 8);                                    // y de vuelta a la frente
-    };
-    // Cara: desde la barbilla, en sentido contrario a las agujas del reloj (derecha, frente, izquierda)
-    add(0, -1);
-    const N = 160, EX = 0.25, aEye = Math.acos(EX);
-    let eyeR = false, eyeL = false;
-    for (let i = 1; i <= N; i += 1) {
-      const a = -Math.PI / 2 + (i / N) * 2 * Math.PI;
-      add(Math.cos(a), Math.sin(a));
-      if (!eyeR && a >= aEye) { eyeR = true; eye(Math.cos(a)); }
-      if (!eyeL && a >= Math.PI - aEye) { eyeL = true; eye(Math.cos(a)); }
-    }
-    // Boca: de la barbilla a la boca, se recorre entera (ida y vuelta si es un trazo) y se vuelve
-    if (mouth === 'feliz') {            // U, unida por abajo
-      const cy = -0.25, r = 0.45;
-      line(0, -1, 0, cy - r, 8);
-      arc(0, cy, r, -Math.PI / 2, 0, 14); arc(0, cy, r, 0, -Math.PI, 28); arc(0, cy, r, -Math.PI, -Math.PI / 2, 14);
-      line(0, cy - r, 0, -1, 8);
-    } else if (mouth === 'seria') {     // raya recta, unida por el centro
-      const y = -0.35, w = 0.62;
-      line(0, -1, 0, y, 10);
-      line(0, y, w, y, 10); line(w, y, -w, y, 20); line(-w, y, 0, y, 10);
-      line(0, y, 0, -1, 10);
-    } else if (mouth === 'sorpresa') {  // O, unida por abajo
-      const cy = -0.42, r = 0.27;
-      line(0, -1, 0, cy - r, 6);
-      arc(0, cy, r, -Math.PI / 2, 1.5 * Math.PI, 36);
-      line(0, cy - r, 0, -1, 6);
-    } else {                            // triste: arco hacia arriba, unido por su punto alto
-      const cy = -0.78, r = 0.55;
-      line(0, -1, 0, cy + r, 10);
-      arc(0, cy, r, Math.PI / 2, 0.05, 14); arc(0, cy, r, 0.05, Math.PI - 0.05, 28); arc(0, cy, r, Math.PI - 0.05, Math.PI / 2, 14);
-      line(0, cy + r, 0, -1, 10);
+    for (let i = 0; i <= n; i += 1) { const a = a0 + ((a1 - a0) * i) / n; out.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); }
+    return out;
+  }
+  function seg(x0, y0, x1, y1) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.03));
+    const out = [];
+    for (let i = 0; i <= n; i += 1) out.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+    return out;
+  }
+  // Polilínea por puntos dados, con tramos rectos
+  function poly(...p) {
+    const out = [];
+    for (let i = 1; i < p.length; i += 1) join(out, seg(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1]));
+    return out;
+  }
+  // Une trozos sin repetir el punto de empalme
+  function join(out, part) {
+    for (const q of part) {
+      const last = out[out.length - 1];
+      if (!last || Math.hypot(last[0] - q[0], last[1] - q[1]) > 1e-6) out.push(q);
     }
     return out;
   }
-  const FACES = [
-    ['virtual-sonrisa', 'Sonrisa', 2.95, 10, 'feliz', 'La más llana: una cara sonriente con sus ojos y su boca. Casi no sube; ideal para rodar suave.'],
-    ['virtual-cara-seria', 'Cara seria', 3.03, 32, 'seria', 'Una cara seria, con la boca recta. La frente sube un poco, sin agobiar.'],
-    ['virtual-cara-sorpresa', 'Sorpresa', 3.11, 65, 'sorpresa', 'Una cara de sorpresa, con la boca en O. La frente ya pide meter algo de potencia.'],
-    ['virtual-cara-triste', 'Cara triste', 3.19, 110, 'triste', 'La más dura: una cara triste. Cada vuelta tiene una subida larga hasta la frente que hace sufrir.']
+  const chain = (...parts) => parts.reduce((o, p) => join(o, p), []);
+  // Quita el último punto si repite el primero (las figuras cerradas no lo llevan)
+  function loop(pts) {
+    const a = pts[0], b = pts[pts.length - 1];
+    return Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6 ? pts.slice(0, -1) : pts;
+  }
+  // Suaviza una figura cerrada (esquinas redondeadas) y la vuelve a densificar
+  function smooth(pts, times) {
+    let p = pts;
+    for (let t = 0; t < times; t += 1) {
+      const q = [];
+      for (let i = 0; i < p.length; i += 1) {
+        const a = p[i], b = p[(i + 1) % p.length];
+        q.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+      }
+      p = q;
+    }
+    return loop(poly(...p, p[0]));
+  }
+  // Gota: punta arriba, redonda abajo
+  function drop(cx, cy, r) {
+    const tip = [cx, cy + r / Math.cos(1.0)];
+    return loop(chain([tip], arcE(cx, cy, r, r, Math.PI / 2 - 1.0, Math.PI / 2 + 1.0 - TAU, 26), [tip]));
+  }
+  // Piezas de cara
+  const faceRing = () => loop(arcE(0, 0, 1, 1, -Math.PI / 2, 1.5 * Math.PI, 180));
+  const eyeOval = (ex, cy = 0.25, rx = 0.1, ry = 0.2) => ({ closed: true, via: 'up', pts: loop(arcE(ex, cy, rx, ry, Math.PI / 2, Math.PI / 2 + TAU, 28)) });
+  const eyeHappy = (ex) => ({ via: 'up', pts: arcE(ex, 0.2, 0.17, 0.15, Math.PI, 0, 16) });                     // ∩, ojo cerrado contento
+  const eyeShut = (ex) => ({ via: 'up', pts: arcE(ex, 0.34, 0.17, 0.12, Math.PI, TAU, 16) });                    // ∪, ojo cerrado llorando
+  const smile = (cy = -0.2, rx = 0.5, ry = 0.45) => ({ via: 'down', pts: arcE(0, cy, rx, ry, -0.85 * Math.PI, -0.15 * Math.PI, 24) });
+  const grin = (y = -0.15, rx = 0.55, ry = 0.5) => ({ closed: true, via: 'down', pts: loop(chain(seg(-rx, y, rx, y), arcE(0, y, rx, ry, 0, -Math.PI, 30))) });
+  const ellipse = (cx, cy, rx, ry, via) => ({ closed: true, via, pts: loop(arcE(cx, cy, rx, ry, -Math.PI / 2, 1.5 * Math.PI, 30)) });
+  const shape = (outline, ...features) => ({ outline, features });
+
+  const EMOJI_SHAPES = {
+    angel: () => shape(faceRing(), ellipse(0, 1.28, 0.62, 0.16), eyeHappy(-0.35), eyeHappy(0.35), smile()),
+    sonrisa: () => shape(faceRing(), eyeOval(-0.3, 0.3), eyeOval(0.3, 0.3), grin()),
+    gafas: () => {
+      const y = 0.38, tx = Math.sqrt(1 - y * y);
+      const glasses = loop(chain(seg(-tx, y, -0.66, y), arcE(-0.36, y, 0.3, 0.34, Math.PI, TAU, 22), seg(-0.06, y, 0.06, y),
+        arcE(0.36, y, 0.3, 0.34, Math.PI, TAU, 22), seg(0.66, y, tx, y), seg(tx, y, -tx, y)));
+      return shape(faceRing(), { closed: true, pts: glasses }, smile(-0.25, 0.42, 0.35));
+    },
+    pulgar: () => {
+      const fingers = [];
+      for (let k = 0; k < 4; k += 1) join(fingers, arcE(0.62, -0.8 + 0.25 * k, 0.125, 0.125, -Math.PI / 2, Math.PI / 2, 12));
+      const hand = loop(chain(seg(-0.5, -0.925, 0.62, -0.925), fingers, seg(0.62, 0.075, 0.05, 0.075), seg(0.05, 0.075, 0.05, 0.8),
+        arcE(-0.15, 0.8, 0.2, 0.2, 0, Math.PI, 14), seg(-0.35, 0.8, -0.35, 0.35), poly([-0.35, 0.35], [-0.5, 0.1], [-0.5, -0.925])));
+      const sleeve = { closed: true, pts: smooth(loop(poly([-0.6, -0.97], [-0.6, 0.17], [-0.92, 0.17], [-0.92, -0.97], [-0.6, -0.97])), 1) };
+      const lines = [-0.675, -0.425, -0.175].map((y) => ({ pts: seg(0.62, y, 0.28, y) }));
+      return shape(hand, sleeve, ...lines);
+    },
+    picaro: () => {
+      const lid = (ex) => ({ closed: true, via: 'up', pts: loop(chain(seg(ex - 0.17, 0.28, ex + 0.17, 0.28), arcE(ex, 0.28, 0.17, 0.13, 0, -Math.PI, 16))) });
+      const smirk = [];
+      for (let i = 0; i <= 24; i += 1) {
+        const t = i / 24, u = 1 - t;   // curva de Bézier: más alta por la derecha
+        smirk.push([u * u * -0.42 + 2 * u * t * 0.12 + t * t * 0.52, u * u * -0.42 + 2 * u * t * -0.55 + t * t * -0.2]);
+      }
+      return shape(faceRing(), lid(-0.33), lid(0.33), { via: 'down', pts: smirk });
+    },
+    sudando: () => shape(faceRing(), eyeHappy(-0.35), eyeHappy(0.35), grin(), { closed: true, pts: drop(0.62, 0.52, 0.09) }),
+    risa: () => shape(faceRing(), eyeHappy(-0.35), eyeHappy(0.35), grin(-0.12, 0.6, 0.55),
+      { closed: true, pts: drop(-1.13, 0.05, 0.1) }, { closed: true, pts: drop(1.13, 0.05, 0.1) }),
+    dientes: () => {
+      const teeth = chain(seg(-0.55, -0.4, -0.55, -0.6), seg(-0.55, -0.6, 0.55, -0.6), seg(0.55, -0.6, 0.55, -0.2), seg(0.55, -0.2, -0.55, -0.2), seg(-0.55, -0.2, -0.55, -0.4));
+      for (const x of [-0.28, 0, 0.28]) join(teeth, chain(seg(teeth[teeth.length - 1][0], -0.4, x, -0.4), seg(x, -0.4, x, -0.2), seg(x, -0.2, x, -0.6), seg(x, -0.6, x, -0.4)));
+      join(teeth, chain(seg(0.28, -0.4, 0.55, -0.4), seg(0.55, -0.4, -0.55, -0.4)));
+      return shape(faceRing(), eyeOval(-0.3, 0.3), eyeOval(0.3, 0.3), { closed: true, via: 'down', pts: loop(teeth) });
+    },
+    fuego: () => {
+      const outer = smooth([[0, -1], [0.45, -0.92], [0.72, -0.6], [0.78, -0.2], [0.62, 0.2], [0.7, 0.55], [0.42, 0.32], [0.32, 0.6], [0.1, 1.0],
+        [-0.08, 0.55], [-0.3, 0.72], [-0.38, 0.3], [-0.62, 0.42], [-0.76, 0.0], [-0.72, -0.55], [-0.45, -0.92]], 3);
+      const inner = smooth([[0, -0.86], [0.32, -0.72], [0.38, -0.38], [0.22, -0.08], [0.2, 0.25], [0.02, 0.02], [-0.14, 0.14], [-0.32, -0.2], [-0.36, -0.6]], 3);
+      return shape(outer, { closed: true, via: 'down', pts: inner });
+    },
+    rabia: () => shape(faceRing(), eyeOval(-0.3, 0.12, 0.09, 0.14), eyeOval(0.3, 0.12, 0.09, 0.14),
+      { pts: seg(-0.866, 0.5, -0.12, 0.3) }, { pts: seg(0.866, 0.5, 0.12, 0.3) },
+      { via: 'down', pts: arcE(0, -0.75, 0.42, 0.3, 0.1 * Math.PI, 0.9 * Math.PI, 20) }),
+    llanto: () => shape(faceRing(), eyeShut(-0.33), eyeShut(0.33),
+      { pts: seg(-0.33, 0.22, -0.42, -0.82) }, { pts: seg(0.33, 0.22, 0.42, -0.82) }, ellipse(0, -0.32, 0.26, 0.2, 'down')),
+    fantasma: () => {
+      const bottom = [];
+      for (let k = 0; k < 4; k += 1) join(bottom, arcE(-0.6 + 0.4 * k, -0.85, 0.2, 0.2, Math.PI, TAU, 12));
+      const body = loop(chain(bottom, seg(0.8, -0.85, 0.8, 0.15), arcE(0, 0.15, 0.8, 0.8, 0, Math.PI, 70), seg(-0.8, 0.15, -0.8, -0.85)));
+      return shape(body, eyeOval(-0.28, 0.25, 0.12, 0.2), eyeOval(0.28, 0.25, 0.12, 0.2), ellipse(0, -0.32, 0.16, 0.22, 'down'));
+    },
+    calavera: () => {
+      const a = Math.atan2(-0.571 - 0.15, 0.45);
+      const skull = loop(chain(seg(0.45, -0.95, 0.45, -0.571), arcE(0, 0.15, 0.85, 0.85, a, Math.PI - a, 90), seg(-0.45, -0.571, -0.45, -0.95), seg(-0.45, -0.95, 0.45, -0.95)));
+      const teeth = poly([-0.45, -0.72], [-0.22, -0.72], [-0.22, -0.95], [-0.22, -0.72], [0, -0.72], [0, -0.95], [0, -0.72], [0.22, -0.72], [0.22, -0.95], [0.22, -0.72], [0.45, -0.72]);
+      return shape(skull, eyeOval(-0.33, 0.1, 0.22, 0.24), eyeOval(0.33, 0.1, 0.22, 0.24),
+        { closed: true, via: 'down', pts: loop(poly([0, -0.44], [-0.11, -0.22], [0.11, -0.22], [0, -0.44])) }, { pts: teeth });
+    },
+    caca: () => {
+      const right = chain(seg(0, -1, 0.75, -1), arcE(0.75, -0.67, 0.33, 0.33, -Math.PI / 2, Math.PI / 2, 16), seg(0.75, -0.34, 0.55, -0.34),
+        arcE(0.55, -0.05, 0.29, 0.29, -Math.PI / 2, Math.PI / 2, 14), seg(0.55, 0.24, 0.32, 0.24), arcE(0.32, 0.46, 0.22, 0.22, -Math.PI / 2, Math.PI / 2, 12));
+      const tip = poly([0.32, 0.68], [0.12, 0.78], [0.06, 1.0], [-0.12, 0.78], [-0.32, 0.68]);
+      const left = chain(arcE(-0.32, 0.46, 0.22, 0.22, Math.PI / 2, 1.5 * Math.PI, 12), seg(-0.32, 0.24, -0.55, 0.24),
+        arcE(-0.55, -0.05, 0.29, 0.29, Math.PI / 2, 1.5 * Math.PI, 14), seg(-0.55, -0.34, -0.75, -0.34), arcE(-0.75, -0.67, 0.33, 0.33, Math.PI / 2, 1.5 * Math.PI, 16), seg(-0.75, -1, 0, -1));
+      return shape(loop(chain(right, tip, left)), eyeOval(-0.25, -0.02, 0.09, 0.14), eyeOval(0.25, -0.02, 0.09, 0.14),
+        { via: 'down', pts: arcE(0, -0.55, 0.38, 0.22, -0.85 * Math.PI, -0.15 * Math.PI, 18) });
+    }
+  };
+
+  // Recorre el contorno y, desde su punto más cercano, entra en cada detalle y vuelve
+  function tracePath(sh) {
+    const out = sh.outline;
+    const detours = new Map();
+    for (const f of sh.features) {
+      let best = [Infinity, 0, 0];
+      if (f.via === 'up' || f.via === 'down') {
+        // En vertical, de arriba (up) o de abajo (down), hasta el contorno
+        const sgn = f.via === 'up' ? 1 : -1;
+        const cx = f.pts.reduce((a, q) => a + q[0], 0) / f.pts.length;
+        // El punto más centrado del detalle (y, entre esos, el del lado del contorno)
+        const dx = Math.min(...f.pts.map((q) => Math.abs(q[0] - cx)));
+        let j = -1;
+        f.pts.forEach((q, k) => {
+          if (Math.abs(q[0] - cx) > dx + 0.03) return;
+          if (j < 0 || sgn * (q[1] - f.pts[j][1]) > 0) j = k;
+        });
+        const q = f.pts[j];
+        out.forEach((o, i) => {
+          if (sgn * (o[1] - q[1]) <= 0) return;
+          const d = Math.abs(o[0] - q[0]) * 10 + Math.abs(o[1] - q[1]);
+          if (d < best[0]) best = [d, i, j];
+        });
+      } else {
+        out.forEach((o, i) => f.pts.forEach((q, j) => {
+          const d = Math.hypot(o[0] - q[0], o[1] - q[1]);
+          if (d < best[0]) best = [d, i, j];
+        }));
+      }
+      const [, i, j] = best;
+      const p = f.pts, n = p.length;
+      let walk;
+      if (f.closed) walk = [...p.slice(j), ...p.slice(0, j + 1)];
+      else if (j <= (n - 1) / 2) walk = [...p.slice(0, j + 1).reverse(), ...p.slice(1), ...p.slice(j, n - 1).reverse()];
+      else walk = [...p.slice(j).concat().slice(0), ...p.slice(0, n - 1).reverse(), ...p.slice(0, j + 1).slice(1)];
+      const o = out[i];
+      const go = chain(seg(o[0], o[1], walk[0][0], walk[0][1]), walk, seg(walk[walk.length - 1][0], walk[walk.length - 1][1], o[0], o[1]));
+      if (!detours.has(i)) detours.set(i, []);
+      detours.get(i).push(go);
+    }
+    const path = [];
+    out.forEach((o, i) => { join(path, [o]); for (const d of detours.get(i) || []) join(path, d); });
+    join(path, [out[0]]);   // cierra la vuelta
+    return path;
+  }
+
+  function emojiPts(lon, rise, path) {
+    const C = [40.56, lon];
+    const RM = 1100;                      // radio del dibujo en metros
+    const kLat = RM / 111320, kLon = RM / (111320 * Math.cos(C[0] * Math.PI / 180));
+    let y0 = Infinity, y1 = -Infinity;
+    for (const [, y] of path) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    // De abajo arriba en forma de S: suave abajo y arriba, más dura a media altura
+    return path.map(([x, y]) => {
+      const t = (y - y0) / (y1 - y0 || 1);
+      return [Math.round((C[0] + y * kLat) * 1e6) / 1e6, Math.round((C[1] + x * kLon) * 1e6) / 1e6, Math.round((40 + rise * (1 - Math.cos(Math.PI * t)) / 2) * 10) / 10];
+    });
+  }
+
+  // De más fácil a más duro. mkm = metros de subida por km que se buscan en cada vuelta.
+  const EMOJIS = [
+    ['angelito', '😇 Angelito', 'angel', 1.5, 'Un angelito con su aureola. Casi llano: para rodar suave, recuperar o charlar.'],
+    ['sonrisa', '😀 Sonrisa', 'sonrisa', 3, 'Una sonrisa de oreja a oreja. Repechos de nada; se pedalea con alegría.'],
+    ['gafas', '😎 Con gafas de sol', 'gafas', 4.5, 'Vas sobrado, con las gafas puestas. Algún repecho suave para lucirte.'],
+    ['pulgar', '👍 Todo bien', 'pulgar', 6, 'Un pulgar arriba. Ondulado y llevadero: buen ritmo sin sufrir.'],
+    ['picaro', '😏 Pícaro', 'picaro', 8, 'Esa media sonrisa de «esto lo tengo controlado». Ya pide algo de potencia.'],
+    ['sudando', '😅 Sudando', 'sudando', 10, 'Sonríes, pero ya cae la primera gota. Las subidas empiezan a notarse.'],
+    ['risa', '😂 Risa nerviosa', 'risa', 12, 'Te ríes por no llorar. Cada vuelta tiene una subida seria.'],
+    ['dientes', '😬 Aprieta los dientes', 'dientes', 14.5, 'Dientes apretados: subidas largas en las que hay que aguantar.'],
+    ['fuego', '🔥 Piernas en llamas', 'fuego', 17, 'Una llama. Media montaña: las piernas arden en cada vuelta.'],
+    ['rabia', '😡 Rabia', 'rabia', 20, 'Cejas fruncidas. Subidas duras que se hacen con rabia.'],
+    ['llanto', '😭 A lágrima viva', 'llanto', 23, 'Lloras a mares. Rampas de puerto en cada vuelta.'],
+    ['fantasma', '👻 Fantasma', 'fantasma', 26, 'Pálido como un fantasma: así de blanco te quedas. Muy duro, para piernas con ganas.'],
+    ['calavera', '💀 Calavera', 'calavera', 30, 'Te mueres un poco en cada vuelta. Solo para días fuertes.'],
+    ['caca', '💩 Hecho caca', 'caca', 34, 'Así acabas. El más duro de todos: un puerto detrás de otro.']
   ];
-  RAW_ROUTES.unshift(...FACES.map(([id, name, lon, rise, mouth, desc]) => ({
-    id, name, cat: 'caras', area: 'Dibujo virtual', loop: true, virtual: true,
-    desc: `${desc} En el mapa (y en Strava) se ve la cara dibujada. Se repite sin fin.`,
-    pts: facePts(lon, rise, mouth)
-  })));
+  RAW_ROUTES.unshift(...EMOJIS.map(([id, name, key, mkm, desc], i) => {
+    const lon = 2.95 + i * 0.07;
+    const path = tracePath(EMOJI_SHAPES[key]());
+    // Ajusta la altura para que la vuelta tenga los metros por km buscados
+    const probe = buildRouteArrays(emojiPts(lon, 100, path));
+    const rise = (100 * mkm * probe.len) / 1000 / (probe.gain || 1);
+    return {
+      id: `virtual-emoji-${id}`, name, cat: 'caras', area: 'Dibujo virtual', loop: true, virtual: true, rank: i + 1,
+      desc: `${desc} En el mapa (y en Strava) se ve el emoji dibujado. Se repite sin fin.`,
+      pts: emojiPts(lon, rise, path)
+    };
+  }));
 
   globalThis.RO_ROUTES = RAW_ROUTES.map((r) => {
     const built = buildRouteArrays(r.pts);
@@ -355,6 +512,7 @@
       desc: r.desc,
       loop: !!r.loop,
       virtual: !!r.virtual,
+      rank: r.rank || 0,
       ...built,
       est200w
     };

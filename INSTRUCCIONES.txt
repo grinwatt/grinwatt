@@ -1,4 +1,4 @@
-GRINWATT · versión 0.22.2
+GRINWATT · versión 0.23.0
 =========================
 
 Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava.
@@ -36,7 +36,8 @@ que te lleva paso a paso.
 
 1. Tu perfil (solo la primera vez): tu peso, tu FTP y, si lo sabes, tu
    pulso umbral, con los botones − y +. Si no sabes tu FTP, déjalo como
-   está. Aquí también puedes conectar Strava y Garmin, o dejarlo para luego.
+   está. Aquí también eliges Strava y tu otra plataforma (Garmin, Wahoo,
+   TrainingPeaks, COROS u otra), o lo dejas para luego.
 2. Conectar: pulsa «Buscar rodillo», elige tu rodillo en la ventana de
    Chrome (arriba a la izquierda) y pulsa «Vincular». Haz lo mismo con
    «Buscar pulsómetro» si tienes banda de pulso. Si el ordenador pide
@@ -82,7 +83,8 @@ Pulsa «Ajustes» y, en «Sesión», cambia tu FTP, tu peso o tu pulso umbral.
 3. Al terminar, pulsa «Finalizar» y después «Guardar actividad».
 
 Se guardan dos cosas en tu carpeta de Descargas:
-- El archivo de la actividad (.fit), para Strava o Garmin.
+- El archivo de la actividad (.fit), para Strava, Garmin, Wahoo,
+  TrainingPeaks, COROS o la que uses.
 - Una imagen amarilla con tu resumen, para compartir.
 
 La primera vez Chrome puede preguntar si YouTube puede descargar varios
@@ -92,8 +94,11 @@ archivos: pulsa «Permitir».
 6. STRAVA (si quieres)
 ----------------------
 
-Gratis: al terminar, en el resumen pulsa «Subir a Strava». Se abre
-strava.com/upload/select: elige el archivo .fit que está en Descargas.
+Gratis (sin Strava de pago): al guardar, abre «¿Cómo subo la actividad…?» al final del resumen.
+1. Pulsa «Subir a Strava». Se abre strava.com/upload/select; inicia sesión.
+2. Pulsa «Seleccionar archivos» y elige el archivo .fit que está en Descargas
+   (o arrástralo desde la barra de descargas de Chrome).
+3. Ponle título si quieres y pulsa «Guardar y ver».
 
 Subida automática: desde junio de 2026 Strava exige una suscripción de pago
 para conectar aplicaciones propias como GrinWatt. Si la tienes, hay que
@@ -105,6 +110,17 @@ hacerlo una vez:
    dirección que copiaste.
 3. Copia el «Client ID» y el «Client Secret» que te da Strava, pégalos en
    GrinWatt y pulsa «Conectar con Strava».
+
+
+Otras plataformas: en «Ajustes» › «Cuentas» › «Tu otra plataforma» elige
+Garmin Connect, Wahoo, TrainingPeaks, COROS u «Otra». Al guardar, el resumen
+te dice cómo subirla allí:
+- Garmin Connect: se abre sola con el archivo puesto (en pruebas).
+- Wahoo: une la app de Wahoo a Strava (Ajustes › Apps autorizadas › Strava)
+  y lo que subas a Strava pasa solo a Wahoo. Sin Strava, pásate el .fit al
+  móvil y en la app de Wahoo: Historial › + › Upload › Upload .fit file.
+- TrainingPeaks: arrastra el .fit a tu calendario.
+- COROS: en t.coros.com, «Activity List» › «Import Data».
 
 
 7. ACTUALIZAR A UNA VERSIÓN NUEVA
@@ -131,4 +147,5 @@ y la conexión con Strava.
 - No oigo la voz: pulsa algo en la barra (por ejemplo «Grabar»); Chrome no
   habla hasta que tocas la página.
 
-Tus datos se quedan en tu ordenador. Solo salen si tú subes algo a Strava.
+Tus datos se quedan en tu ordenador. Solo salen si tú subes algo a Strava
+o a otra plataforma.
