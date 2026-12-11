@@ -160,7 +160,10 @@
       cards.push(h('div', { class: 'sm-howto-card' }, h('h4', {}, p.label), howtoSteps(p.steps, file)));
     }
     if (!cards.length) return null;
-    return h('section', { class: 'sm-howto' }, h('h3', {}, 'Cómo subirla'), cards);
+    // Desplegable cerrado al final del resumen; recuerda si lo abriste aunque el resumen se rehaga
+    const box = h('details', { class: 'sm-howto', open: !!SUM.howtoOpen, ontoggle: () => { SUM.howtoOpen = box.open; } },
+      h('summary', {}, '¿Cómo subo la actividad a Strava u otra plataforma?'), cards);
+    return box;
   }
 
   // ---------------------------------------------------------------------------
@@ -2063,6 +2066,7 @@
     SUM.saved = false;
     SUM.upload = null;
     SUM.garmin = null;
+    SUM.howtoOpen = false;
     SUM.name = defaultSessionName();
     buildSummary();
     summary.setAttribute('aria-label', 'Resumen de la sesión');
@@ -2371,13 +2375,13 @@
           nameInput),
         iconBtn('close', 'Cerrar resumen', closeSummary)),
       h('div', { class: 'sm-body' },
-        SUM.saved && S.lastName ? uploadHowto(S.lastName) : null,
         hero,
         powerChart(SUM.samples, S.ftp),
         h('section', { class: 'sm-zones' }, h('h3', {}, 'Tiempo en zonas'), zbar, zleg),
         hrZones,
         h('div', { class: 'sm-tables' }, left, right),
-        dl),
+        dl,
+        SUM.saved && S.lastName ? uploadHowto(S.lastName) : null),
       actions);
     summary.replaceChildren(card);
   }

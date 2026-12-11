@@ -94,7 +94,7 @@ archivos: pulsa «Permitir».
 6. STRAVA (si quieres)
 ----------------------
 
-Gratis (sin Strava de pago): al guardar, el resumen te lo explica paso a paso.
+Gratis (sin Strava de pago): al guardar, abre «¿Cómo subo la actividad…?» al final del resumen.
 1. Pulsa «Subir a Strava». Se abre strava.com/upload/select; inicia sesión.
 2. Pulsa «Seleccionar archivos» y elige el archivo .fit que está en Descargas
    (o arrástralo desde la barra de descargas de Chrome).
