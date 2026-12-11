@@ -1,4 +1,4 @@
-// GrinWatt v0.23.0
+// GrinWatt v1.0.0
 // Panel sobre YouTube con los datos del Wahoo KICKR y del pulsómetro,
 // ERG inteligente (<45 rpm), perfil de rutas por pendiente con aviso de rampas, W/kg,
 // hidratación por esfuerzo (kJ) y subida a Strava y Garmin Connect (FIT).
@@ -7,7 +7,7 @@
 // v0.19: nuevo nombre (GrinWatt) y diseño de Figma: solo barra horizontal, que sin ratón se
 // reduce a una línea; iconos de dispositivo ocultos al conectar; sin marchas virtuales; voz más
 // natural y circuito «Sonrisa».
-// v0.23: otras plataformas (Garmin, Wahoo, TrainingPeaks, COROS u otra) con pasos para subir el .fit,
+// v1.0 (antes 0.23): otras plataformas (Garmin, Wahoo, TrainingPeaks, COROS u otra) con pasos para subir el .fit,
 //        guía para subir a Strava gratis y 14 circuitos emoji ordenados de fácil a duro.
 // v0.22: revisión antes de publicar: sin repeticiones (conectar, bibliotecas, historial), Ajustes con
 //        textos de 14 px, entrenos con nombres propios, logo animado la primera vez.

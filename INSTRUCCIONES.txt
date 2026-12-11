@@ -1,4 +1,4 @@
-GRINWATT · versión 0.23.0
+GRINWATT · versión 1.0.0
 =========================
 
 Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava.

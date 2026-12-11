@@ -3,7 +3,7 @@
 > GrinWatt es una extensión gratuita para Google Chrome que muestra los vatios, el pulso, la cadencia y la velocidad de tu rodillo inteligente encima de cualquier vídeo de YouTube. Controla el rodillo en modo ERG, simula la pendiente de rutas reales y guarda la sesión en un archivo .fit para Strava o Garmin Connect.
 
 - Precio: gratis (0 €). Sin cuenta, sin anuncios y sin analítica.
-- Versión actual: 0.23.0. Se instala desde la Chrome Web Store: https://chromewebstore.google.com/detail/grinwatt/fakacoebigiofeefpkhmmlgcldjghkfc
+- Versión actual: 1.0.0. Se instala desde la Chrome Web Store: https://chromewebstore.google.com/detail/grinwatt/fakacoebigiofeefpkhmmlgcldjghkfc
 - Requisitos: ordenador con Bluetooth (Windows, Mac o Chromebook), Google Chrome y un rodillo inteligente con Bluetooth FTMS (Wahoo KICKR, Tacx, Elite, Zwift Hub y la mayoría de rodillos actuales). Banda de pulso Bluetooth opcional. No funciona en móviles ni tabletas.
 - Incluye: 26 entrenos en modo ERG (rodaje, tempo, umbral, VO2 máx., carrera, sprints), entrenos propios en .zwo, .erg o .mrc, rutas reales (Costas del Garraf, Volta a Collserola, Castillo de Montjuïc), cuatro circuitos que dibujan una cara, rutas propias en .gpx, avisos por voz en español y resumen de la sesión con zonas y récords.
 - Idioma: español.
