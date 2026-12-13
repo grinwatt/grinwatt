@@ -1,4 +1,4 @@
-/* GrinWatt — barra de cristal ahumado (v1.1.0)
+/* GrinWatt — barra de cristal ahumado (v1.1.1)
    Vive dentro de un Shadow DOM: YouTube no toca estos estilos. */
 
 :host { all: initial; }
@@ -1421,11 +1421,13 @@ input.g-big::placeholder { color: var(--ink-3); }
 .layout-bar .actions .btn + .st-dev.rbtn { margin-left: 4px; }
 .layout-bar .cell { padding: 0 12px; }
 /* Compacta: lo justo para que los botones quepan en la fila de los datos */
-.layout-bar.tight .cell { padding: 0 9px; }
+.layout-bar.tight .cell { padding: 0 7px; }
 .layout-bar.tight .num { font-size: 28px; }
 .layout-bar.tight .m-time .num { font-size: 25px; }
 .layout-bar.tight .pw { font-size: 46px; }
 .layout-bar.tight .lens { min-width: 0; }
 .layout-bar.tight .controls { padding-left: 10px; gap: 6px; }
-.layout-bar.tight .actions { gap: 6px; }
+.layout-bar.tight .actions { gap: 5px; }
+.layout-bar.tight .actions .st-dev + .btn, .layout-bar.tight .actions .btn + .st-dev.rbtn { margin-left: 2px; }
+.layout-bar.tight .lens { padding: 10px 12px; }
 .layout-bar.tight .actions .btn { padding: 0 16px; }
