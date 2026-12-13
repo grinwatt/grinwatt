@@ -1,26 +1,32 @@
-// Al pulsar el icono de la extensión: en YouTube muestra u oculta el panel (y lo vuelve a poner
-// si la pestaña venía de antes de instalar o recargar la extensión). Fuera de YouTube, abre YouTube.
+// GrinWatt solo aparece cuando se pulsa su icono (desde la v1.1 ya no se abre solo al entrar en YouTube).
+// En YouTube, el icono muestra u oculta el panel; la primera vez en cada pestaña lo pone.
+// Fuera de YouTube, abre YouTube con el panel ya puesto.
+const GW_FILES = ['logo.js', 'presets.js', 'routes.js', 'parsers.js', 'stats.js', 'content.js'];
+const isYouTube = (url) => /^https:\/\/www\.youtube\.com\//.test(url || '');
+
+async function showPanel(tabId) {
+  const [res] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => {
+      const ro = window.__rodilloOverlay;
+      if (ro && ro.alive()) { ro.toggle(); return true; }
+      return false;
+    }
+  });
+  if (!res || !res.result) await chrome.scripting.executeScript({ target: { tabId }, files: GW_FILES });
+}
+
 chrome.action.onClicked.addListener(async (tab) => {
   if (!tab || !tab.id) return;
-  if (!/^https:\/\/www\.youtube\.com\//.test(tab.url || '')) {
-    chrome.tabs.create({ url: 'https://www.youtube.com/' });
-    return;
-  }
   try {
-    const [res] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: () => {
-        const ro = window.__rodilloOverlay;
-        if (ro && ro.alive()) { ro.toggle(); return true; }
-        return false;
-      }
-    });
-    if (!res || !res.result) {
-      await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        files: ['logo.js', 'presets.js', 'routes.js', 'parsers.js', 'stats.js', 'content.js']
-      });
-    }
+    if (isYouTube(tab.url)) { await showPanel(tab.id); return; }
+    const created = await chrome.tabs.create({ url: 'https://www.youtube.com/' });
+    const onUpdated = (id, info, t) => {
+      if (id !== created.id || info.status !== 'complete' || !isYouTube(t.url)) return;
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.scripting.executeScript({ target: { tabId: id }, files: GW_FILES }).catch((err) => console.warn('[GrinWatt]', err));
+    };
+    chrome.tabs.onUpdated.addListener(onUpdated);
   } catch (err) {
     console.warn('[GrinWatt]', err);
   }
