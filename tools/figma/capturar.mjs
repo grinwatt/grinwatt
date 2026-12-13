@@ -24,6 +24,10 @@ const PANTALLAS = [
   ['02-barra-sin-raton', 'Barra · sin ratón (una línea)', 'calm', 9500, []],
   ['03-barra-libre', 'Barra · libre, sin ruta', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
   ['03b-barra-con-entreno', 'Barra · con entreno (ERG)', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "(() => { const I = window.__rodilloOverlay._internals; const p = globalThis.RO_PRESETS.find((x) => x.id === 'cl-ss3x12'); I.useWorkout(p.name, I.presetSegs(p.segs)); I.WO.elapsed = 1500; I.render(); })()"], ['wait', 1500], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
+  ['03a-barra-sin-conectar', 'Barra · sin conectar', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "(() => { const I = window.__rodilloOverlay._internals; I.onIndoorBikeData = () => {}; I.onHeartRate = () => {}; for (const d of [I.T, I.H]) { d.state = 'off'; d.device = null; d.lastData = 0; } const S = I.S; S.rec = 'idle'; S.samples = []; S.laps = []; S.distance = 0; S.sumPower = 0; I.render(); })()"], ['wait', 2500], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
+  ['03c-barra-entreno-y-ruta', 'Barra · entreno y ruta a la vez', 'bar', 5500, [['js', "(() => { const I = window.__rodilloOverlay._internals; const p = globalThis.RO_PRESETS.find((x) => x.id === 'cl-ss3x12'); I.useWorkout(p.name, I.presetSegs(p.segs)); I.WO.elapsed = 1500; I.render(); })()"], ['wait', 1500], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
+  ['03d-barra-libre-1280', 'Barra · libre en pantalla de 1280 px', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]], { ancho: 1280, alto: 800 }],
+  ['03e-barra-libre-1728', 'Barra · libre en pantalla de 1728 px', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]], { ancho: 1728, alto: 1117 }],
   ['04-ajustes', 'Ajustes', 'bar', 5500, [['click', 'Ajustes']]],
   ['05-menu-mas', 'Menú «Más»', 'bar', 5500, [['click', 'Más opciones']]],
   ['06-entrenos', 'Biblioteca de entrenos', 'workouts', 5500, []],
@@ -67,10 +71,12 @@ function collect(node, out) {
 }
 
 const resumenFuentes = {};
-for (const [file, nombre, shot, wait, actions] of PANTALLAS) {
+for (const [file, nombre, shot, wait, actions, tam] of PANTALLAS) {
   if (solo && !solo.includes(file)) continue;
+  await send('Emulation.setDeviceMetricsOverride', { width: (tam && tam.ancho) || 1440, height: (tam && tam.alto) || 900, deviceScaleFactor: 2, mobile: false });
   await send('Page.navigate', { url: `${BASE}?shot=${shot}` });
   await sleep(wait);
+  for (let i = 0; i < 40; i++) { if (await evaluate("!!(window.__rodilloOverlay && document.querySelector('grin-watt'))")) break; await sleep(250); }
   for (const [kind, arg] of actions) {
     if (kind === 'wait') { await sleep(arg); continue; }
     if (kind === 'js') { await evaluate(arg); await sleep(600); continue; }

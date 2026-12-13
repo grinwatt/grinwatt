@@ -264,8 +264,8 @@ globalThis.GW_CONSTRUIR = async function (base, opciones) {
     pant.clipsContent = true;
     seccion.appendChild(pant);
     const col = idx % opts.columnas, fila = Math.floor(idx / opts.columnas);
-    pant.x = 120 + col * (W + opts.separacion);
-    pant.y = 240 + fila * (Hh + opts.separacion);
+    pant.x = 120 + col * (1728 + opts.separacion);
+    pant.y = 240 + fila * (1117 + opts.separacion);
     const top = spec.nodos;
     if (top.length === 1) {
       // Un solo bloque: la pantalla es un auto layout que lo coloca con su margen
