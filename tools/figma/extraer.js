@@ -366,7 +366,7 @@
   }
 
   window.GW_EXTRAER = function (opts) {
-    const host = document.querySelector('grin-watt');
+    const host = document.querySelector((opts && opts.host) || 'grin-watt');
     const root = host.shadowRoot;
     textId = 0; imagenes.length = 0; svgs.length = 0; svgIndex.clear();
     const W = window.innerWidth, H = window.innerHeight;

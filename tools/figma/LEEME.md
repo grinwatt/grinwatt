@@ -5,7 +5,7 @@ con auto layout, capas con nombre y la tipografía que Chrome usa de verdad en e
 
 1. Servir la demo (usa el mismo `content.js` y `overlay.css` que la extensión):
    `cd docs && python3 -m http.server 8765`
-2. Capturar las 16 pantallas (barras con ruta, con entreno, libre y sin ratón; ajustes; menú «Más»; bibliotecas; resumen y guía de inicio):
+2. Capturar las 22 pantallas (barras: con ruta, sin ratón, libre, sin conectar, con entreno, entreno y ruta, a 1280 y 1728 px; aviso al cerrar con la X; ajustes; menú «Más»; bibliotecas; resumen y guía de inicio):
    `node tools/figma/capturar.mjs /ruta/salida`
    Guarda un JSON y un PNG de referencia por pantalla, y dice qué tipografías ha usado Chrome.
 3. Servir la captura para Figma (con CORS): `node tools/figma/servir.mjs /ruta/salida 9232`

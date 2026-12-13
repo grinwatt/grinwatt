@@ -23,13 +23,15 @@ const PANTALLAS = [
   ['01-barra-con-ruta', 'Barra · con ruta (con ratón)', 'bar', 5500, []],
   ['02-barra-sin-raton', 'Barra · sin ratón (una línea)', 'calm', 9500, []],
   ['03-barra-libre', 'Barra · libre, sin ruta', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
-  ['03b-barra-con-entreno', 'Barra · con entreno (ERG)', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "(() => { const I = window.__rodilloOverlay._internals; const p = globalThis.RO_PRESETS.find((x) => x.id === 'cl-ss3x12'); I.useWorkout(p.name, I.presetSegs(p.segs)); I.WO.elapsed = 1500; I.render(); })()"], ['wait', 1500], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
   ['03a-barra-sin-conectar', 'Barra · sin conectar', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "(() => { const I = window.__rodilloOverlay._internals; I.onIndoorBikeData = () => {}; I.onHeartRate = () => {}; for (const d of [I.T, I.H]) { d.state = 'off'; d.device = null; d.lastData = 0; } const S = I.S; S.rec = 'idle'; S.samples = []; S.laps = []; S.distance = 0; S.sumPower = 0; I.render(); })()"], ['wait', 2500], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
+  ['03b-barra-con-entreno', 'Barra · con entreno (ERG)', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "(() => { const I = window.__rodilloOverlay._internals; const p = globalThis.RO_PRESETS.find((x) => x.id === 'cl-ss3x12'); I.useWorkout(p.name, I.presetSegs(p.segs)); I.WO.elapsed = 1500; I.render(); })()"], ['wait', 1500], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
   ['03c-barra-entreno-y-ruta', 'Barra · entreno y ruta a la vez', 'bar', 5500, [['js', "(() => { const I = window.__rodilloOverlay._internals; const p = globalThis.RO_PRESETS.find((x) => x.id === 'cl-ss3x12'); I.useWorkout(p.name, I.presetSegs(p.segs)); I.WO.elapsed = 1500; I.render(); })()"], ['wait', 1500], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
   ['03d-barra-libre-1280', 'Barra · libre en pantalla de 1280 px', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]], { ancho: 1280, alto: 800 }],
   ['03e-barra-libre-1728', 'Barra · libre en pantalla de 1728 px', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]], { ancho: 1728, alto: 1117 }],
   ['04-ajustes', 'Ajustes', 'bar', 5500, [['click', 'Ajustes']]],
+  ['04b-ajustes-sesion', 'Ajustes · Sesión', 'bar', 5500, [['click', 'Ajustes'], ['click', 'Sesión']]],
   ['05-menu-mas', 'Menú «Más»', 'bar', 5500, [['click', 'Más opciones']]],
+  ['05b-aviso-al-cerrar', 'Aviso al cerrar con la X', 'bar', 5500, [['click', 'Cerrar GrinWatt']], { host: 'grin-watt-note' }],
   ['06-entrenos', 'Biblioteca de entrenos', 'workouts', 5500, []],
   ['07-rutas', 'Biblioteca de rutas', 'lib', 5500, []],
   ['08-resumen', 'Resumen de la sesión', 'summary', 5500, []],
@@ -82,13 +84,16 @@ for (const [file, nombre, shot, wait, actions, tam] of PANTALLAS) {
     if (kind === 'js') { await evaluate(arg); await sleep(600); continue; }
     if (kind === 'click') {
       await evaluate(`(() => { const r = document.querySelector('grin-watt').shadowRoot;
-        const b = [...r.querySelectorAll('button')].find((x) => x.offsetParent && (x.textContent.trim() === ${JSON.stringify(arg)} || (x.getAttribute('aria-label') || '').startsWith(${JSON.stringify(arg)})));
+        const b = [...r.querySelectorAll('button')].find((x) => x.offsetParent && (x.textContent.trim() === ${JSON.stringify(arg)} || ((x.getAttribute('aria-label') || '').startsWith(${JSON.stringify(arg)}) || (x.getAttribute('title') || '').startsWith(${JSON.stringify(arg)}))));
         if (!b) throw new Error('No encuentro el botón ' + ${JSON.stringify(arg)}); b.click(); return true; })()`);
       await sleep(900);
     }
   }
+  // Recolocar la barra (fila única, compacta o dos filas) con las fuentes ya cargadas
+  await evaluate("(() => { const o = window.__rodilloOverlay; if (o && o._internals.applyPrefs && document.querySelector('grin-watt').style.display !== 'none') { o._internals.applyPrefs(); o._internals.render(); } window.dispatchEvent(new Event('resize')); })()");
+  await sleep(800);
   await evaluate(EXTRAER);
-  const spec = await evaluate(`window.GW_EXTRAER({ nombre: ${JSON.stringify(nombre)} })`);
+  const spec = await evaluate(`window.GW_EXTRAER({ nombre: ${JSON.stringify(nombre)}, host: ${JSON.stringify((tam && tam.host) || 'grin-watt')} })`);
   // Tipografía real de cada texto
   const doc = await send('DOM.getDocument', { depth: -1, pierce: true });
   const ids = []; collect(doc.result.root, ids);
