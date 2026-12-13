@@ -19,6 +19,7 @@ h1 { font-weight: 600; font-size: clamp(40px, 5.4vw, 88px); line-height: .94; le
 section { border-top: 1px solid var(--ink); padding: 22px 0 28px; }
 section + section { border-top-color: var(--line); }
 h2 { font-weight: 600; font-size: clamp(22px, 2vw, 28px); letter-spacing: -.025em; line-height: 1.15; margin: 0 0 10px; }
+h3 { font-weight: 600; font-size: 18px; letter-spacing: -.015em; line-height: 1.25; margin: 18px 0 6px; }
 p, ul, ol { margin: 0 0 12px; max-width: 64ch; color: #2e2d2a; }
 ul, ol { padding-left: 1.2em; }
 li { margin-bottom: 6px; }
