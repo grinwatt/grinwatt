@@ -1,4 +1,4 @@
-/* GrinWatt — barra de cristal ahumado (v1.0.0)
+/* GrinWatt — barra de cristal ahumado (v1.1.0)
    Vive dentro de un Shadow DOM: YouTube no toca estos estilos. */
 
 :host { all: initial; }
@@ -1372,3 +1372,60 @@ input.g-big::placeholder { color: var(--ink-3); }
 .sm-howto-steps a { text-decoration: underline; }
 .guide .g-plat select { height: 40px; font-size: 14px; }
 .sm-howto-card .help { max-width: none; }
+
+/* ================= v1.1: una sola fila ================= */
+/* Rodillo y pulso: iconos redondos con su punto de estado, junto a «Grabar» */
+.st-dev {
+  position: relative; flex: none; width: 44px; height: 44px; padding: 0; margin: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.1); color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.st-dev:hover { background: rgba(255, 255, 255, 0.18); }
+.st-dev .ic { width: 27px; height: 27px; stroke-width: 2; }
+.st-dev .st-dot {
+  position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px;
+  box-shadow: 0 0 0 3px #15171c;
+}
+.st-dev[data-state="off"] { background: rgba(255, 213, 0, 0.14); box-shadow: inset 0 0 0 1.5px rgba(255, 213, 0, 0.75); }
+.st-dev[data-state="off"] .st-dot { background: var(--accent); }
+.st-dev[data-state="busy"] .st-dot { background: var(--warn); animation: pulse 1s ease-in-out infinite; }
+.st-dev[data-state="on"] .st-dot { background: var(--ok); box-shadow: 0 0 0 3px #15171c, 0 0 8px var(--ok); }
+
+/* Los botones van en la fila de los datos, a la derecha, separados por una línea.
+   Si no caben, bajan enteros a una segunda fila (content.js pone .ctrl-below). */
+.layout-bar .main { flex-wrap: wrap; }
+.layout-bar .controls {
+  flex: none; flex-basis: auto; flex-direction: row; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 8px;
+  margin: 0 0 0 auto; padding: 0 4px 0 14px; box-shadow: inset 1px 0 0 var(--hair);
+}
+.layout-bar .actions .st-dev + .btn { margin-left: 4px; }
+.layout-bar .actions { gap: 8px; }
+.layout-bar .actions .btn { padding: 0 20px; }
+.layout-bar.ctrl-below .controls {
+  flex-basis: 100%;
+  margin: 8px 0 0; padding: 10px 6px 2px; box-shadow: inset 0 1px 0 var(--hair);
+}
+.layout-bar.ctrl-below .controls { justify-content: flex-end; }
+@media (max-width: 1100px), (max-height: 700px) {
+  .layout-bar .controls { margin-top: 0; padding-top: 0; }
+  .layout-bar.ctrl-below .controls { margin-top: 4px; padding-top: 8px; }
+}
+
+/* Entreno: «−» y «+» sin texto, y flecha para volver al intervalo anterior */
+.mini-btn.ico { width: 38px; height: 38px; padding: 0; }
+.mini-btn.ico .ic { width: 18px; height: 18px; }
+.st-dev.rbtn { background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+.st-dev.rbtn .ic { width: 22px; height: 22px; stroke-width: 1.9; }
+.st-dev.rbtn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.95); color: #111318; }
+.layout-bar .actions .btn + .st-dev.rbtn { margin-left: 4px; }
+.layout-bar .cell { padding: 0 12px; }
+/* Compacta: lo justo para que los botones quepan en la fila de los datos */
+.layout-bar.tight .cell { padding: 0 9px; }
+.layout-bar.tight .num { font-size: 28px; }
+.layout-bar.tight .m-time .num { font-size: 25px; }
+.layout-bar.tight .pw { font-size: 46px; }
+.layout-bar.tight .lens { min-width: 0; }
+.layout-bar.tight .controls { padding-left: 10px; gap: 6px; }
+.layout-bar.tight .actions { gap: 6px; }
+.layout-bar.tight .actions .btn { padding: 0 16px; }

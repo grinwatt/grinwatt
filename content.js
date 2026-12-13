@@ -1,4 +1,4 @@
-// GrinWatt v1.0.0
+// GrinWatt v1.1.0
 // Panel sobre YouTube con los datos del Wahoo KICKR y del pulsómetro,
 // ERG inteligente (<45 rpm), perfil de rutas por pendiente con aviso de rampas, W/kg,
 // hidratación por esfuerzo (kJ) y subida a Strava y Garmin Connect (FIT).
@@ -7,6 +7,9 @@
 // v0.19: nuevo nombre (GrinWatt) y diseño de Figma: solo barra horizontal, que sin ratón se
 // reduce a una línea; iconos de dispositivo ocultos al conectar; sin marchas virtuales; voz más
 // natural y circuito «Sonrisa».
+// v1.1: solo aparece al pulsar el icono de la extensión; pausa automática al dejar de pedalear
+//        (y opción de pausar el vídeo); rodillo, pulso y botones en la fila de los datos; entreno
+//        con − y + sin texto y flecha para volver al intervalo anterior.
 // v1.0 (antes 0.23): otras plataformas (Garmin, Wahoo, TrainingPeaks, COROS u otra) con pasos para subir el .fit,
 //        guía para subir a Strava gratis y 14 circuitos emoji ordenados de fácil a duro.
 // v0.22: revisión antes de publicar: sin repeticiones (conectar, bibliotecas, historial), Ajustes con
@@ -64,7 +67,7 @@
   ];
   const DEFAULT_PREFS = {
     layout: 'bar', size: 'm', scale: 1.0, tint: 0.48,
-    video: 'off', refSpeed: 30, alerts: 'sound', water: 20, weight: 75, speedModel: 'physics', voice: true, lthr: 0, autohide: true, garmin: false, platform: 'none',
+    video: 'off', autoPause: true, refSpeed: 30, alerts: 'sound', water: 20, weight: 75, speedModel: 'physics', voice: true, lthr: 0, autohide: true, garmin: false, platform: 'none',
     show: { time: true, dist: true, hr: true, cad: true, avg: true, speed: true, avgspd: true },
     metricsV: 2
   };
@@ -784,6 +787,20 @@
     render();
   }
 
+  // Vuelve al principio del intervalo; si ya se lleva menos de 3 s en él, al anterior.
+  function prevInterval() {
+    if (!WO.segs) return;
+    let i = segIndex(Math.min(WO.elapsed, WO.total - 1));
+    if (WO.elapsed - WO.segs[i].start < 3 && i > 0 && !WO.done) i -= 1;
+    WO.elapsed = WO.segs[i].start;
+    WO.done = false;
+    A.lastIdx = -1;
+    if (S.rec === 'recording') markLap();
+    C.wanted = null;
+    saveWorkout();
+    render();
+  }
+
   function workoutDone() {
     WO.done = true;
     C.ergPaused = false;
@@ -836,32 +853,48 @@
   }
 
   function resetSession() {
-    S.rec = 'idle'; S.samples = []; S.laps = []; S.distance = 0; S.sumPower = 0; S.lastWaterKj = 0;
+    S.rec = 'idle'; S.autoPaused = false; S.samples = []; S.laps = []; S.distance = 0; S.sumPower = 0; S.lastWaterKj = 0;
     resetLive();
   }
 
+  // Pausa y sigue. auto = la pone GrinWatt al dejar de pedalear (y la quita al volver a pedalear).
+  function pauseRec(auto) {
+    S.rec = 'paused';
+    S.autoPaused = !!auto;
+    C.ergPaused = false;
+    requestRelease();
+    saveSession();
+    if (auto) showPausedStatus('Pausa automática: sigue sola al volver a pedalear.');
+    else showPausedStatus('En pausa.');
+  }
+  function startRec(now) {
+    if (S.rec === 'idle') resetSession();
+    ensureAudio();
+    const v = findVideo();
+    if (v && v.paused && S.prefs.video !== 'off') V.pausedByUs = true;   // el vídeo arranca al pedalear
+    V.lastPedal = now;
+    S.rec = 'recording';
+    S.autoPaused = false;
+    S.nextSample = now;
+    S.lastSave = now;
+    C.wanted = null;
+    if (T.state !== 'on') setStatus('Grabando, pero el rodillo no está conectado.', 'error');
+    else setStatus('');
+  }
   function onRecClick() {
     const now = Date.now();
-    if (S.rec === 'recording') {
-      S.rec = 'paused';
-      C.ergPaused = false;
-      requestRelease();
-      saveSession();
-      showPausedStatus('En pausa.');
-    } else {
-      if (S.rec === 'idle') resetSession();
-      ensureAudio();
-      const v = findVideo();
-      if (v && v.paused && S.prefs.video !== 'off') V.pausedByUs = true;   // el vídeo arranca al pedalear
-      V.lastPedal = now;
-      S.rec = 'recording';
-      S.nextSample = now;
-      S.lastSave = now;
-      C.wanted = null;
-      if (T.state !== 'on') setStatus('Grabando, pero el rodillo no está conectado.', 'error');
-      else setStatus('');
-    }
+    if (S.rec === 'recording') pauseRec(false);
+    else startRec(now);
     render();
+  }
+  // Pausa automática: a los 3 s sin pedalear la sesión se pausa; al volver a pedalear, sigue.
+  // Solo con el rodillo ya visto en esta pestaña (sin datos no se sabe si pedaleas).
+  function autoPause(now) {
+    const pedaling = T.state === 'on' && (S.cadence > 10 || S.power > 20);
+    if (pedaling) V.lastPedal = now;
+    if (S.prefs.autoPause === false || !T.lastData) { S.autoPaused = false; return; }
+    if (S.rec === 'recording' && now - V.lastPedal >= 3000) { pauseRec(true); render(); }
+    else if (S.rec === 'paused' && S.autoPaused && pedaling) { startRec(now); render(); }
   }
 
   async function discardSession() {
@@ -965,6 +998,7 @@
     workout: [['path', { d: 'M3.5 19.5V13h4V8.5h4.5V15H16V5.5h4.5v14' }], ['path', { d: 'M3 19.5h18' }]],
     route: [['circle', { cx: 5.5, cy: 18.5, r: 2.2 }], ['circle', { cx: 18.5, cy: 5.5, r: 2.2 }], ['path', { d: 'M7.7 18.5h8.8a3.25 3.25 0 0 0 0-6.5h-9a3.25 3.25 0 0 1 0-6.5h8.8' }]],
     up: [['path', { d: 'M6.5 14.5L12 9l5.5 5.5' }]],
+    back: [['path', { d: 'M19 12H5.5M11 6l-6 6 6 6' }]],
     down: [['path', { d: 'M6.5 9.5L12 15l5.5-5.5' }]],
     check: [['path', { d: 'M5.5 12.5l4 4 9-9.5', 'stroke-width': 2.4 }]],
     bolt: [['path', { d: 'M13.2 2.8L5.6 13.4h5.6l-1 7.8 7.6-10.6h-5.6z', fill: 'currentColor', stroke: 'none' }]],
@@ -1126,18 +1160,21 @@
   // v0.21: botones con icono y nombre, más grandes. Vuelta, ventana flotante, entreno y ruta van
   // en el menú «Más». El estado del rodillo y del pulso se lee con palabra y color.
   const lbtn = (ic, label, title, onclick, cls = 'lbtn') => h('button', { type: 'button', class: cls, title: title || label, onclick }, icon(ic), h('span', {}, label));
+  // v1.1: rodillo y pulso como iconos redondos con punto de estado, junto a «Grabar».
+  // El estado va en el título y para lectores de pantalla. Sin conectar, pulsar conecta.
   el.stChips = [];
-  function statusChip(dev, label, connectFn) {
-    const txt = h('span', { class: 'st-txt' }, label);
-    const b = h('button', { type: 'button', class: 'st-chip', 'data-state': 'off' }, h('span', { class: 'st-dot' }), txt);
+  function statusChip(dev, label, ic, connectFn) {
+    const b = h('button', { type: 'button', class: 'st-dev', 'data-state': 'off', 'aria-label': label }, icon(ic), h('span', { class: 'st-dot' }));
     b.addEventListener('click', () => (dev.state === 'off' && !dev.choosing ? connectFn() : toggleSheet(true, 'dev')));
-    el.stChips.push({ b, txt, dev, label });
+    el.stChips.push({ b, dev, label });
     return b;
   }
-  el.menuBtn = lbtn('list', 'Más', 'Más opciones: vuelta, ventana flotante, entreno, ruta…', () => toggleMenu(el.menuBtn));
+  // v1.1: Ajustes y Más, redondos y sin texto (como el rodillo y el pulso) para que todo quepa en una fila.
+  const rbtn = (ic, title, onclick) => h('button', { type: 'button', class: 'st-dev rbtn', title, 'aria-label': title, onclick }, icon(ic));
+  el.menuBtn = rbtn('list', 'Más opciones: vuelta, ventana flotante, entreno, ruta…', () => toggleMenu(el.menuBtn));
+  // v1.1: todo en la fila de los datos (si no cabe, baja entero a una segunda fila).
   const controls = h('div', { class: 'controls' },
-    h('div', { class: 'loaders' }, statusChip(T, 'Rodillo', connectTrainer), statusChip(H, 'Pulso', connectHrm)),
-    h('div', { class: 'actions' }, el.recBtn, el.finishBtn, lbtn('sliders', 'Ajustes', 'Ajustes', () => toggleSheet()), el.menuBtn),
+    h('div', { class: 'actions' }, statusChip(T, 'Rodillo', 'bike', connectTrainer), statusChip(H, 'Pulso', 'heartO', connectHrm), el.recBtn, el.finishBtn, rbtn('sliders', 'Ajustes', () => toggleSheet()), el.menuBtn),
     el.file
   );
   // Sin ratón (barra de una línea) siguen a la vista «Grabar/Pausar» y «Menú»
@@ -1174,11 +1211,12 @@
     h('div', { class: 'wo-profile' }, el.woBlocks, el.woCursor),
     h('div', { class: 'wo-foot' }, el.woNext, el.woLeft),
     h('div', { class: 'wo-ctrl' },
-      h('button', { class: 'mini-btn lbl', title: 'Bajar intensidad 5 % (Alt+↓)', onclick: () => changeIntensity(-5) }, icon('minus'), h('span', {}, 'Más fácil')),
+      h('button', { class: 'mini-btn ico', title: 'Más fácil: bajar intensidad 5 % (Alt+↓)', 'aria-label': 'Más fácil: bajar intensidad 5 %', onclick: () => changeIntensity(-5) }, icon('minus')),
       el.woInt,
-      h('button', { class: 'mini-btn lbl', title: 'Subir intensidad 5 % (Alt+↑)', onclick: () => changeIntensity(5) }, icon('plus'), h('span', {}, 'Más duro')),
+      h('button', { class: 'mini-btn ico', title: 'Más duro: subir intensidad 5 % (Alt+↑)', 'aria-label': 'Más duro: subir intensidad 5 %', onclick: () => changeIntensity(5) }, icon('plus')),
       h('span', { class: 'grow' }),
       el.woErg,
+      h('button', { class: 'mini-btn ico', title: 'Volver al intervalo anterior (Alt+A)', 'aria-label': 'Volver al intervalo anterior', onclick: prevInterval }, icon('back')),
       h('button', { class: 'mini-btn lbl', title: 'Saltar al siguiente intervalo (Alt+S)', onclick: skipInterval }, icon('skip'), h('span', {}, 'Saltar intervalo')),
       el.woRemove)
   );
@@ -1384,9 +1422,15 @@
       row('Velocidad',
         segmented([['physics', 'Calculada'], ['trainer', 'Del rodillo']], () => S.prefs.speedModel || 'physics', (v) => { S.prefs.speedModel = v; }),
         h('p', { class: 'help' }, 'Calculada: con tu potencia, tu peso y la pendiente de la ruta. Subiendo vas más lento y bajando ruedas sin pedalear. Del rodillo: la que mide tu rodillo.')),
+      row('Pausa automática',
+        segmented([[true, 'Sí'], [false, 'No']], () => S.prefs.autoPause !== false, (v) => { S.prefs.autoPause = v; }),
+        h('p', { class: 'help' }, 'Si dejas de pedalear, la sesión se pone en pausa sola y sigue cuando vuelves a pedalear. El tiempo parado no cuenta.')),
+      row('Vídeo al parar',
+        segmented([['pause', 'Pausarlo'], ['off', 'No tocarlo']], () => S.prefs.video, (v) => { S.prefs.video = v; }),
+        h('p', { class: 'help' }, 'Pausarlo: el vídeo se para cuando dejas de pedalear y sigue cuando vuelves a pedalear.')),
       ((el.refRow = row('Velocidad del vídeo a 1x', h('div', { class: 'inline' }, (el.refSpeed = h('input', { type: 'number', min: '10', max: '60', step: '1', 'aria-label': 'Velocidad de referencia del vídeo en km/h' })), h('span', {}, 'km/h')))), null),   // v0.22: sin «seguirte», no se muestra
       row('Atajos de teclado',
-        h('p', { class: 'help' }, 'Alt+P pausar · Alt+L vuelta · Alt+S saltar · Alt+↑/↓ intensidad ±5 % · Alt+V ventana flotante · Alt+H mostrar/ocultar.'))),
+        h('p', { class: 'help' }, 'Alt+P pausar · Alt+L vuelta · Alt+S saltar · Alt+A intervalo anterior · Alt+↑/↓ intensidad ±5 % · Alt+V ventana flotante · Alt+H mostrar/ocultar.'))),
     accounts: h('div', { class: 'tab-panel', role: 'tabpanel' },
       row('Strava', (el.stvBox = h('div', { class: 'stv' }))),
       row('Tu otra plataforma',
@@ -1635,7 +1679,8 @@
   function applyPrefs() {
     const p = S.prefs;
     p.layout = 'bar';   // desde la v0.19 solo hay barra horizontal
-    p.video = 'off';   // v0.22.1: GrinWatt ya no pausa ni acelera el vídeo
+    if (p.video !== 'pause') p.video = 'off';   // v1.1: vuelve «Pausar el vídeo al parar» como opción (sin «seguirte»)
+    if (typeof p.autoPause !== 'boolean') p.autoPause = true;
     p.tint = typeof p.tint === 'number' && !isNaN(p.tint) ? clamp(p.tint, 0.1, 0.9) : DEFAULT_PREFS.tint;
     const sc = typeof p.scale === 'number' && !isNaN(p.scale) ? clamp(p.scale, 0.72, 1.55) : (SIZE_SCALES[p.size] || 1);
     p.scale = sc;
@@ -1793,6 +1838,22 @@
   if (window.ResizeObserver) {
     const infoRO = new ResizeObserver(() => syncInfoWidth());
     infoRO.observe(powerBox); infoRO.observe(workoutBox); infoRO.observe(routeBox);
+  }
+  // v1.1: los botones van en la fila de los datos; si no caben, bajan enteros a una segunda fila.
+  function placeControls() {
+    if (ro.classList.contains('calm')) return;
+    // Primero tal cual; si no cabe, con los datos un poco más compactos; si tampoco, en dos filas.
+    const fits = () => controls.getBoundingClientRect().top < powerBox.getBoundingClientRect().bottom - 2;
+    ro.classList.remove('ctrl-below', 'tight');
+    if (fits()) return;
+    ro.classList.add('tight');
+    if (fits()) return;
+    ro.classList.remove('tight');
+    ro.classList.add('ctrl-below');
+  }
+  if (window.ResizeObserver) {
+    const ctrlRO = new ResizeObserver(() => placeControls());
+    ctrlRO.observe(ro); ctrlRO.observe(cellsBox); ctrlRO.observe(controls);
   }
 
   // En pantalla completa el panel se mete dentro del vídeo para seguir viéndose.
@@ -1964,9 +2025,8 @@
       const d = c.dev, isT = d === T;
       const st = d.state === 'on' ? 'on' : (d.state === 'busy' || d.choosing || d.auto) ? 'busy' : 'off';
       c.b.dataset.state = st;
-      const t = st === 'on' ? c.label : st === 'busy' ? (isT ? 'Buscando rodillo…' : 'Buscando pulso…') : (isT ? 'Conectar rodillo' : 'Conectar pulso');
-      if (c.txt.textContent !== t) c.txt.textContent = t;
-      c.b.title = st === 'on' ? `${(d.device && d.device.name) || c.label}: conectado. Pulsa para ver sus ajustes.` : t;
+      const t = st === 'on' ? `${(d.device && d.device.name) || c.label}: conectado. Pulsa para ver sus ajustes.` : st === 'busy' ? (isT ? 'Buscando rodillo…' : 'Buscando pulso…') : (isT ? 'Conectar rodillo' : 'Conectar pulso');
+      if (c.b.title !== t) { c.b.title = t; c.b.setAttribute('aria-label', t); }
     }
     renderGuide();
     el.finishBtn.hidden = S.samples.length === 0;
@@ -2049,13 +2109,8 @@
 
   async function openSummary() {
     if (!S.samples.length || pipFirst(() => openSummary())) return;
-    if (S.rec === 'recording') {
-      S.rec = 'paused';
-      C.ergPaused = false;
-      requestRelease();
-      saveSession();
-      showPausedStatus('En pausa.');
-    }
+    if (S.rec === 'recording') pauseRec(false);
+    S.autoPaused = false;   // con el resumen abierto no se reanuda sola
     toggleSheet(false);
     const hist = await loadHistory();
     SUM.samples = S.samples;
@@ -3241,8 +3296,6 @@
     if (!v) return;
     const mode = S.prefs.video;
     if (mode === 'off' || S.rec === 'idle') { restoreRate(v); return; }
-    const pedaling = T.state === 'on' && (S.cadence > 10 || S.power > 20);
-    if (pedaling) V.lastPedal = now;
     const want = S.rec === 'recording' && now - V.lastPedal < 3000;
     if (!want && !v.paused) {
       v.pause();
@@ -3562,6 +3615,7 @@
     if (k === 'KeyP') { e.preventDefault(); onRecClick(); }
     else if (k === 'KeyL') { e.preventDefault(); markLap(); }
     else if (k === 'KeyS' && WO.segs && !WO.done) { e.preventDefault(); skipInterval(); }
+    else if (k === 'KeyA' && WO.segs) { e.preventDefault(); prevInterval(); }
     else if (e.key === 'ArrowUp' && WO.segs) { e.preventDefault(); changeIntensity(5); }
     else if (e.key === 'ArrowDown' && WO.segs) { e.preventDefault(); changeIntensity(-5); }
     else if (k === 'KeyH') { e.preventDefault(); toggle(); }
@@ -3724,6 +3778,7 @@
     if (now - T.lastData > 3000) { S.power = 0; S.cadence = 0; S.powerBuf = []; }
     updateSpeed(now);
     if (now - H.lastData > 5000) S.hr = 0;
+    autoPause(now);
     if (S.rec === 'recording') {
       // Si el Mac se ha dormido o la pestaña estuvo congelada más de un minuto, no se rellena el hueco.
       if (now - S.nextSample > 60000) S.nextSample = now;
@@ -4284,7 +4339,7 @@
     _internals: {
       S, T, H, C, WO, R, V, A, SUM, STV, LIB, openLibrary, openRouteLibrary, workoutTSS, uploadToStrava, parseGPX, loadRouteText, computeStats, openSummary, openHistory, fitnessSeries, parseIndoorBikeData, parseCyclingPower, parseZWO, parseErgMrc, loadWorkoutText,
       onIndoorBikeData, onCyclingPower, onHeartRate, onCpResponse, buildFIT, tick, render, applyPrefs, savePrefs, PHYS, physicsStep, VOICE, LIVE, liveRecords, loadLivePrior, renderShareCanvas, shareImage, speak,
-      usePresetRoute, useWorkout, presetSegs, spanishVoices, testVoice, buildRouteLibrary, buildLibrary, G, openGuide, closeGuide, goGuide, openMenu, closeMenu, buildSummary, setPlatform
+      usePresetRoute, useWorkout, presetSegs, autoPause, prevInterval, skipInterval, spanishVoices, testVoice, buildRouteLibrary, buildLibrary, G, openGuide, closeGuide, goGuide, openMenu, closeMenu, buildSummary, setPlatform
     }
   };
   init();

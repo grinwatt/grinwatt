@@ -1,4 +1,4 @@
-GRINWATT · versión 1.0.0
+GRINWATT · versión 1.1.0
 =========================
 
 Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava.
@@ -31,8 +31,10 @@ QUÉ NECESITAS
 --------------------
 
 Antes de nada, cierra Zwift, la app de Wahoo o cualquier otra app que use
-el rodillo. Después abre YouTube y pon un vídeo: sale la guía de GrinWatt,
-que te lleva paso a paso.
+el rodillo. Después abre YouTube, pon un vídeo y pulsa el icono de GrinWatt
+(arriba a la derecha, junto a la barra de direcciones): sale la guía de
+GrinWatt, que te lleva paso a paso. GrinWatt no se abre solo: aparece cuando
+pulsas su icono, y el mismo icono lo esconde.
 
 1. Tu perfil (solo la primera vez): tu peso, tu FTP y, si lo sabes, tu
    pulso umbral, con los botones − y +. Si no sabes tu FTP, déjalo como
@@ -55,15 +57,22 @@ Puedes cerrar la guía cuando quieras con la X y volver a abrirla con
 3. LA BARRA
 -----------
 
-Todos los botones llevan su nombre:
-- «Conectar rodillo» y «Conectar pulso»: en amarillo mientras falta
-  conectarlos; en verde cuando ya están.
-- «Grabar» y «Finalizar».
-- «Ajustes»: tus datos (FTP, peso, pulso), cuentas y qué datos se ven.
-- «Más»: elegir o cambiar entreno y ruta, cargar un archivo, marcar una
-  vuelta, ventana flotante, historial y la guía de inicio.
+Los datos y los botones van en una sola fila (si la pantalla es estrecha,
+los botones bajan a una segunda fila):
+- La bici (rodillo) y el corazón (pulso), junto a «Grabar». Su punto se
+  ve amarillo mientras falta conectarlos y verde cuando ya están. Si no
+  están conectados, pulsarlos los conecta.
+- «Grabar» y «Finalizar». Si dejas de pedalear, la sesión se pone en pausa
+  sola y sigue cuando vuelves a pedalear (se puede quitar en Ajustes ›
+  «Pausa automática»). En Ajustes › «Vídeo al parar» eliges si el vídeo
+  también se pausa.
+- El botón de las barras de ajuste: tus datos (FTP, peso, pulso), cuentas
+  y qué datos se ven.
+- El botón de la lista («Más»): elegir o cambiar entreno y ruta, cargar un
+  archivo, marcar una vuelta, ventana flotante, historial y la guía.
 
-Con un entreno: «Más fácil», «Más duro» y «Saltar intervalo».
+Con un entreno: − y + (más fácil o más duro, de 5 en 5 %), la flecha para
+volver al intervalo anterior y «Saltar intervalo».
 Con una ruta: «Dureza» (50, 75 o 100 % de la pendiente real).
 También puedes arrastrar a YouTube un archivo .gpx (ruta) o .zwo (entreno).
 
