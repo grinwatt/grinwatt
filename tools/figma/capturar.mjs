@@ -23,8 +23,9 @@ const PANTALLAS = [
   ['01-barra-con-ruta', 'Barra · con ruta (con ratón)', 'bar', 5500, []],
   ['02-barra-sin-raton', 'Barra · sin ratón (una línea)', 'calm', 9500, []],
   ['03-barra-libre', 'Barra · libre, sin ruta', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
+  ['03b-barra-con-entreno', 'Barra · con entreno (ERG)', 'bar', 5500, [['click', 'Quitar'], ['click', '¿Quitar?'], ['js', "(() => { const I = window.__rodilloOverlay._internals; const p = globalThis.RO_PRESETS.find((x) => x.id === 'cl-ss3x12'); I.useWorkout(p.name, I.presetSegs(p.segs)); I.WO.elapsed = 1500; I.render(); })()"], ['wait', 1500], ['js', "document.querySelector('grin-watt').shadowRoot.querySelector('.status').replaceChildren()"]]],
   ['04-ajustes', 'Ajustes', 'bar', 5500, [['click', 'Ajustes']]],
-  ['05-menu-mas', 'Menú «Más»', 'bar', 5500, [['click', 'Más']]],
+  ['05-menu-mas', 'Menú «Más»', 'bar', 5500, [['click', 'Más opciones']]],
   ['06-entrenos', 'Biblioteca de entrenos', 'workouts', 5500, []],
   ['07-rutas', 'Biblioteca de rutas', 'lib', 5500, []],
   ['08-resumen', 'Resumen de la sesión', 'summary', 5500, []],
@@ -75,7 +76,7 @@ for (const [file, nombre, shot, wait, actions] of PANTALLAS) {
     if (kind === 'js') { await evaluate(arg); await sleep(600); continue; }
     if (kind === 'click') {
       await evaluate(`(() => { const r = document.querySelector('grin-watt').shadowRoot;
-        const b = [...r.querySelectorAll('button')].find((x) => x.offsetParent && (x.textContent.trim() === ${JSON.stringify(arg)} || x.getAttribute('aria-label') === ${JSON.stringify(arg)}));
+        const b = [...r.querySelectorAll('button')].find((x) => x.offsetParent && (x.textContent.trim() === ${JSON.stringify(arg)} || (x.getAttribute('aria-label') || '').startsWith(${JSON.stringify(arg)})));
         if (!b) throw new Error('No encuentro el botón ' + ${JSON.stringify(arg)}); b.click(); return true; })()`);
       await sleep(900);
     }

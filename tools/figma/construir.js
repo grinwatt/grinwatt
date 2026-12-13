@@ -253,7 +253,7 @@ globalThis.GW_CONSTRUIR = async function (base, opciones) {
   for (const archivo of archivos) {
     spec = await getJSON(archivo + '.json');
     const idx = indice.findIndex((x) => x.archivo === archivo);
-    const nombre = archivo.slice(0, 2) + ' · ' + (spec.pantalla.nombre || archivo);
+    const nombre = archivo.split('-')[0] + ' · ' + (spec.pantalla.nombre || archivo);
     const vieja = seccion.children.find((n) => n.name === nombre);
     if (vieja) vieja.remove();
     const W = spec.pantalla.w, Hh = spec.pantalla.h;
