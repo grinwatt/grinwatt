@@ -1,4 +1,4 @@
-// GrinWatt v1.1.0
+// GrinWatt v1.1.1
 // Panel sobre YouTube con los datos del Wahoo KICKR y del pulsómetro,
 // ERG inteligente (<45 rpm), perfil de rutas por pendiente con aviso de rampas, W/kg,
 // hidratación por esfuerzo (kJ) y subida a Strava y Garmin Connect (FIT).
@@ -7,6 +7,7 @@
 // v0.19: nuevo nombre (GrinWatt) y diseño de Figma: solo barra horizontal, que sin ratón se
 // reduce a una línea; iconos de dispositivo ocultos al conectar; sin marchas virtuales; voz más
 // natural y circuito «Sonrisa».
+// v1.1.1: botón X para cerrar el panel, con un aviso de cómo volver a abrirlo.
 // v1.1: solo aparece al pulsar el icono de la extensión; pausa automática al dejar de pedalear
 //        (y opción de pausar el vídeo); rodillo, pulso y botones en la fila de los datos; entreno
 //        con − y + sin texto y flecha para volver al intervalo anterior.
@@ -1174,7 +1175,8 @@
   el.menuBtn = rbtn('list', 'Más opciones: vuelta, ventana flotante, entreno, ruta…', () => toggleMenu(el.menuBtn));
   // v1.1: todo en la fila de los datos (si no cabe, baja entero a una segunda fila).
   const controls = h('div', { class: 'controls' },
-    h('div', { class: 'actions' }, statusChip(T, 'Rodillo', 'bike', connectTrainer), statusChip(H, 'Pulso', 'heartO', connectHrm), el.recBtn, el.finishBtn, rbtn('sliders', 'Ajustes', () => toggleSheet()), el.menuBtn),
+    h('div', { class: 'actions' }, statusChip(T, 'Rodillo', 'bike', connectTrainer), statusChip(H, 'Pulso', 'heartO', connectHrm), el.recBtn, el.finishBtn, rbtn('sliders', 'Ajustes', () => toggleSheet()), el.menuBtn,
+      (el.closeBtn = rbtn('close', 'Cerrar GrinWatt (vuelve con su icono, arriba a la derecha)', () => closePanel()))),
     el.file
   );
   // Sin ratón (barra de una línea) siguen a la vista «Grabar/Pausar» y «Menú»
@@ -4287,6 +4289,35 @@
     if (PIP.win) { closePip(); return; }
     S.hidden = !S.hidden;
     host.style.display = S.hidden ? 'none' : 'block';
+    if (!S.hidden && closeNote) closeNote.remove();
+  }
+
+  // v1.1.1: botón X para cerrar. Como el icono de la extensión puede estar escondido en la pieza
+  // de puzle, al cerrar se explica unos segundos, fuera del panel, cómo volver a abrirlo.
+  let closeNote = null;
+  function closePanel() {
+    if (PIP.win) closePip();
+    if (S.menu) closeMenu();
+    if (S.sheet) toggleSheet(false);
+    S.hidden = true;
+    host.style.display = 'none';
+    if (closeNote) closeNote.remove();
+    const box = document.createElement('grin-watt-note');
+    box.style.cssText = 'position:fixed;z-index:2147483647;top:16px;right:16px;display:block;';
+    const sh = box.attachShadow({ mode: 'open' });
+    const card = document.createElement('div');
+    card.setAttribute('role', 'status');
+    card.style.cssText = 'max-width:340px;padding:14px 18px;border-radius:16px;background:#15171c;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.14);font:500 14px/1.4 "Rodillo Archivo",system-ui,sans-serif;';
+    const title = document.createElement('b');
+    title.textContent = S.rec === 'recording' ? 'GrinWatt cerrado (sigue grabando)' : 'GrinWatt cerrado';
+    title.style.cssText = 'display:block;margin-bottom:4px;font-size:15px;';
+    const txt = document.createElement('span');
+    txt.textContent = 'Para volver a abrirlo, pulsa el icono de GrinWatt arriba a la derecha. Si no lo ves, está dentro de la pieza de puzle.';
+    card.append(title, txt);
+    sh.append(card);
+    document.documentElement.append(box);
+    closeNote = box;
+    setTimeout(() => { if (closeNote === box) { box.remove(); closeNote = null; } }, 7000);
   }
 
   async function init() {

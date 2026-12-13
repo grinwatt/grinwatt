@@ -1,4 +1,4 @@
-GRINWATT · versión 1.1.0
+GRINWATT · versión 1.1.1
 =========================
 
 Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava.
@@ -70,6 +70,9 @@ los botones bajan a una segunda fila):
   y qué datos se ven.
 - El botón de la lista («Más»): elegir o cambiar entreno y ruta, cargar un
   archivo, marcar una vuelta, ventana flotante, historial y la guía.
+- La X: cierra GrinWatt. Para volver a abrirlo, pulsa su icono arriba a
+  la derecha (si no lo ves, está dentro de la pieza de puzle; mejor fíjalo
+  con la chincheta).
 
 Con un entreno: − y + (más fácil o más duro, de 5 en 5 %), la flecha para
 volver al intervalo anterior y «Saltar intervalo».
