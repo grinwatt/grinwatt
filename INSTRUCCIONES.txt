@@ -1,4 +1,4 @@
-GRINWATT · versión 1.1.1
+GRINWATT · versión 1.2.0
 =========================
 
 Tu rodillo y tu pulso sobre YouTube: entrenos, rutas y subida a Strava.
@@ -12,6 +12,8 @@ QUÉ NECESITAS
 - Google Chrome (no sirve otro navegador).
 - Un rodillo inteligente con Bluetooth (por ejemplo, un Wahoo KICKR).
 - Si quieres ver tu pulso: una banda de pulso con Bluetooth.
+- Si tienes potenciómetro en los pedales o la biela (Favero Assioma, Garmin
+  Rally, Stages, 4iiii…): también se puede conectar, y sus vatios mandan.
 
 
 1. INSTALAR (solo la primera vez)
@@ -42,7 +44,9 @@ pulsas su icono, y el mismo icono lo esconde.
    TrainingPeaks, COROS u otra), o lo dejas para luego.
 2. Conectar: pulsa «Buscar rodillo», elige tu rodillo en la ventana de
    Chrome (arriba a la izquierda) y pulsa «Vincular». Haz lo mismo con
-   «Buscar pulsómetro» si tienes banda de pulso. Si el ordenador pide
+   «Buscar pulsómetro» si tienes banda de pulso, y con «Buscar
+   potenciómetro» si tienes pedales o biela con potenciómetro (en la lista
+   elige los pedales, no el rodillo). Si el ordenador pide
    permiso de Bluetooth para Chrome, acéptalo. Los próximos días se
    conectan solos.
 3. Elegir modo: «Libre», «Entreno», «Ruta», o entreno y ruta a la vez.
@@ -59,7 +63,8 @@ Puedes cerrar la guía cuando quieras con la X y volver a abrirla con
 
 Los datos y los botones van en una sola fila (si la pantalla es estrecha,
 los botones bajan a una segunda fila):
-- La bici (rodillo) y el corazón (pulso), junto a «Grabar». Su punto se
+- La bici (rodillo), el corazón (pulso) y, si lo tienes, el rayo
+  (potenciómetro), junto a «Grabar». Su punto se
   ve amarillo mientras falta conectarlos y verde cuando ya están. Si no
   están conectados, pulsarlos los conecta.
 - «Grabar» y «Finalizar». Si dejas de pedalear, la sesión se pone en pausa
@@ -74,8 +79,17 @@ los botones bajan a una segunda fila):
   la derecha (si no lo ves, está dentro de la pieza de puzle; mejor fíjalo
   con la chincheta).
 
+Con potenciómetro: los vatios que ves, los que se graban y los que van a
+Strava son los del potenciómetro (y su cadencia, si la da). En los entrenos
+con ERG, GrinWatt ajusta poco a poco el rodillo para que el potenciómetro
+marque los vatios del intervalo. Se puede quitar en Ajustes › Dispositivos ›
+«Potenciómetro en modo ERG». Si el potenciómetro se desconecta, se usan los
+vatios del rodillo hasta que vuelva.
+
 Con un entreno: − y + (más fácil o más duro, de 5 en 5 %), la flecha para
 volver al intervalo anterior y «Saltar intervalo».
+«Z2 sin fin» (en Entrenos › Rodaje) es un solo bloque en zona 2 que no se
+acaba: paras cuando quieras con «Finalizar».
 Con una ruta: «Dureza» (50, 75 o 100 % de la pendiente real).
 También puedes arrastrar a YouTube un archivo .gpx (ruta) o .zwo (entreno).
 

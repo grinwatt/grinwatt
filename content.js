@@ -1,4 +1,4 @@
-// GrinWatt v1.1.1
+// GrinWatt v1.2.0
 // Panel sobre YouTube con los datos del Wahoo KICKR y del pulsómetro,
 // ERG inteligente (<45 rpm), perfil de rutas por pendiente con aviso de rampas, W/kg,
 // hidratación por esfuerzo (kJ) y subida a Strava y Garmin Connect (FIT).
@@ -7,6 +7,10 @@
 // v0.19: nuevo nombre (GrinWatt) y diseño de Figma: solo barra horizontal, que sin ratón se
 // reduce a una línea; iconos de dispositivo ocultos al conectar; sin marchas virtuales; voz más
 // natural y circuito «Sonrisa».
+// v1.2: potenciómetro externo opcional (pedales o biela por Bluetooth): sus vatios mandan en el panel,
+//        la grabación y Strava, y en ERG el rodillo se ajusta para que el potenciómetro marque el objetivo.
+//        Sin ratón (barra de una línea) no hay X: es a propósito, igual que sin Pausar ni Menú.
+//        Entreno «Z2 sin fin»: un solo bloque en zona 2 que se alarga solo hasta que pulsas Finalizar.
 // v1.1.1: botón X para cerrar el panel, con un aviso de cómo volver a abrirlo.
 // v1.1: solo aparece al pulsar el icono de la extensión; pausa automática al dejar de pedalear
 //        (y opción de pausar el vídeo); rodillo, pulso y botones en la fila de los datos; entreno
@@ -23,6 +27,7 @@
 // - La página nunca carga archivos chrome-extension://: el CSS y la fuente se piden al service worker (ro-css, ro-font).
 // - El panel vive en un Shadow DOM para que la web no toque sus estilos.
 // - Prioridad del rodillo: ERG del entreno > pendiente de la ruta > llano.
+// - Con potenciómetro conectado, sus vatios (y su cadencia, si la da) son los de referencia.
 (() => {
   'use strict';
 
@@ -68,7 +73,7 @@
   ];
   const DEFAULT_PREFS = {
     layout: 'bar', size: 'm', scale: 1.0, tint: 0.48,
-    video: 'off', autoPause: true, refSpeed: 30, alerts: 'sound', water: 20, weight: 75, speedModel: 'physics', voice: true, lthr: 0, autohide: true, garmin: false, platform: 'none',
+    video: 'off', autoPause: true, refSpeed: 30, alerts: 'sound', water: 20, weight: 75, speedModel: 'physics', voice: true, lthr: 0, autohide: true, garmin: false, platform: 'none', powerMatch: true,
     show: { time: true, dist: true, hr: true, cad: true, avg: true, speed: true, avgspd: true },
     metricsV: 2
   };
@@ -185,6 +190,11 @@
   };
   const T = { label: 'El rodillo', device: null, state: 'off', lastData: 0, speed: 0, manual: false, retries: 0, reconnecting: false, crank: null, wheel: null, crankSeen: 0, wheelSeen: 0, cadAt: 0 };
   const H = { label: 'El pulsómetro', device: null, state: 'off', lastData: 0, manual: false, retries: 0, reconnecting: false };
+  // Potenciómetro externo (pedales o biela, Cycling Power Service). Opcional: si está conectado,
+  // sus vatios son los de referencia y el rodillo solo pone la resistencia.
+  const P = { label: 'El potenciómetro', device: null, state: 'off', lastData: 0, manual: false, retries: 0, reconnecting: false, crank: null, crankSeen: 0, cadAt: 0 };
+  // Ajuste del ERG al potenciómetro: diferencia media entre lo que mide el rodillo y lo que mide el potenciómetro.
+  const PM = { trainerBuf: [], offset: 0, known: false };
   const C = {
     cp: null, hasControl: false, mode: 'none', wanted: null, lastCmd: 0,
     releasePending: false, warned: false, grade: 0, lastSim: 0,
@@ -275,11 +285,37 @@
   const power3s = () => (S.powerBuf.length
     ? Math.round(S.powerBuf.reduce((a, b) => a + b[1], 0) / S.powerBuf.length) : 0);
 
+  // ¿Hay potenciómetro enviando datos? Entonces sus vatios mandan.
+  const pmLive = (now) => P.state === 'on' && now - P.lastData < 3000;
+  const pmCadLive = (now) => pmLive(now) && now - P.cadAt < 3000;
+  // Vatios que mide el rodillo: se guardan aparte (para el ajuste del ERG) y solo se usan si no hay potenciómetro.
+  function pushTrainerPower(p, now) {
+    PM.trainerBuf.push([now, Math.max(0, p)]);
+    while (PM.trainerBuf.length && now - PM.trainerBuf[0][0] > 3000) PM.trainerBuf.shift();
+    if (!pmLive(now)) pushPower(p, now);
+  }
+  const trainer3s = () => (PM.trainerBuf.length
+    ? Math.round(PM.trainerBuf.reduce((a, b) => a + b[1], 0) / PM.trainerBuf.length) : 0);
+  // Cadencia a partir de las vueltas de biela (Cycling Power). Devuelve undefined si aún no se sabe.
+  function crankCadence(dev, d, now) {
+    const c = dev.crank;
+    let cad;
+    if (!c) dev.crankSeen = now;
+    else if (d.crankTime !== c.time) {
+      const revs = (d.crankRevs - c.revs + 65536) % 65536;
+      const dt = ((d.crankTime - c.time + 65536) % 65536) / 1024;
+      if (dt > 0 && revs < 20) cad = (revs / dt) * 60;
+      dev.crankSeen = now;
+    } else if (now - dev.crankSeen > 2500) cad = 0;
+    dev.crank = { revs: d.crankRevs, time: d.crankTime };
+    return cad;
+  }
+
   function onIndoorBikeData(dv) {
     const d = parseIndoorBikeData(dv);
     const now = Date.now();
-    if (d.power !== undefined) pushPower(d.power, now);
-    if (d.cadence !== undefined) { S.cadence = d.cadence; T.cadAt = now; }
+    if (d.power !== undefined) pushTrainerPower(d.power, now);
+    if (d.cadence !== undefined) { if (!pmCadLive(now)) S.cadence = d.cadence; T.cadAt = now; }
     if (d.speed !== undefined) T.speed = d.speed;
     T.lastData = now;
     scheduleRender();
@@ -289,18 +325,11 @@
   function onCyclingPower(dv) {
     const d = parseCyclingPower(dv);
     const now = Date.now();
-    pushPower(d.power, now);
+    pushTrainerPower(d.power, now);
     if (d.crankRevs !== undefined) {
       T.cadAt = now;
-      const c = T.crank;
-      if (!c) T.crankSeen = now;
-      else if (d.crankTime !== c.time) {
-        const revs = (d.crankRevs - c.revs + 65536) % 65536;
-        const dt = ((d.crankTime - c.time + 65536) % 65536) / 1024;
-        if (dt > 0 && revs < 20) S.cadence = (revs / dt) * 60;
-        T.crankSeen = now;
-      } else if (now - T.crankSeen > 2500) S.cadence = 0;
-      T.crank = { revs: d.crankRevs, time: d.crankTime };
+      const cad = crankCadence(T, d, now);
+      if (cad !== undefined && !pmCadLive(now)) S.cadence = cad;
     }
     if (d.wheelRevs !== undefined) {
       const w = T.wheel;
@@ -317,6 +346,33 @@
     scheduleRender();
     nudgeTick(now);
   }
+
+  // Potenciómetro (Cycling Power Measurement): vatios de referencia y, si la envía, cadencia.
+  function onPmPower(dv) {
+    const d = parseCyclingPower(dv);
+    const now = Date.now();
+    P.lastData = now;
+    pushPower(d.power, now);
+    if (d.crankRevs !== undefined) {
+      P.cadAt = now;
+      const cad = crankCadence(P, d, now);
+      if (cad !== undefined) S.cadence = cad;
+    }
+    scheduleRender();
+    nudgeTick(now);
+  }
+
+  // Ajuste del ERG al potenciómetro (como en otras apps de rodillo): el rodillo pide los vatios del
+  // entreno más la diferencia media entre lo que mide él y lo que mide el potenciómetro, para que
+  // el potenciómetro marque el objetivo. Solo aprende mientras pedaleas en ERG con los dos midiendo.
+  function updatePowerMatch(now) {
+    if (!pmLive(now) || now - T.lastData > 3000 || C.mode !== 'erg' || C.ergPaused || C.resumeStart) return;
+    const tp = trainer3s(), pp = power3s();
+    if (tp < 40 || pp < 40 || S.cadence < 50) return;
+    PM.offset = clamp(PM.offset + ((tp - pp) - PM.offset) * 0.08, -80, 80);
+    PM.known = true;
+  }
+  const pmOffset = (now) => (pmLive(now) && S.prefs.powerMatch !== false && PM.known ? Math.round(PM.offset) : 0);
 
   function onHeartRate(dv) {
     const flags = dv.getUint8(0);
@@ -407,7 +463,7 @@
       // ERG inteligente: si la cadencia baja de 45 rpm durante 2 s, el rodillo suelta a 0 W y,
       // al volver a pedalear, recupera los vatios en 3 s. Solo actúa si el rodillo envía cadencia
       // (si no, se quedaría siempre a 0 W) y se adapta a los tramos de cadencia baja del entreno.
-      const cadKnown = now - T.cadAt < 5000;
+      const cadKnown = now - Math.max(T.cadAt, P.cadAt) < 5000;
       const minCad = seg.cad ? Math.min(SMART_ERG_MIN_CAD, Math.max(20, seg.cad - 20)) : SMART_ERG_MIN_CAD;
       if (!cadKnown) {
         C.lowCadSince = 0;
@@ -433,6 +489,8 @@
       } else {
         C.resumeStart = 0;
       }
+      // Con potenciómetro: se corrige el objetivo del rodillo para que el potenciómetro marque los vatios pedidos
+      if (target > 0) target = clamp(target + pmOffset(now), 0, 2000);
 
       if (C.mode === 'erg' && C.wanted === target) return;
       if (now - C.lastCmd < 650) return;
@@ -487,7 +545,7 @@
     dev.reconnecting = true;
     dev.retries = 0;
     dev.state = 'busy';
-    setStatus(`${dev.label} se ha desconectado. Reconectando…`, 'error');
+    setStatus(`${dev.label} se ha desconectado. Reconectando…${dev === P ? ' Mientras, uso los vatios del rodillo.' : ''}`, 'error');
     render();
     const attempt = async () => {
       if (dev.manual || dev.state === 'on') { dev.reconnecting = false; return; }
@@ -501,6 +559,12 @@
       render();
     };
     setTimeout(attempt, 1500);
+  }
+
+  // Chrome recuerda cada aparato por su id: así se reconectan solos la próxima vez.
+  function saveBtIds() {
+    const id = (dev) => (dev.device ? dev.device.id : null);
+    store.set({ ro_bt_ids: { trainer: id(T), hrm: id(H), pm: id(P) } });
   }
 
   async function setupTrainer(isRetry = false) {
@@ -528,7 +592,7 @@
       await ch.startNotifications();
       T.state = 'on';
       T.err = '';
-      store.set({ ro_bt_ids: { trainer: T.device.id, hrm: H.device ? H.device.id : null } });
+      saveBtIds();
       setStatus(`${T.device.name || 'Rodillo'} conectado${C.cp ? ', con control ERG' : ''}.`);
       render();
       return true;
@@ -553,7 +617,7 @@
       await ch.startNotifications();
       H.state = 'on';
       H.err = '';
-      store.set({ ro_bt_ids: { trainer: T.device ? T.device.id : null, hrm: H.device.id } });
+      saveBtIds();
       setStatus(`${H.device.name || 'Pulsómetro'} conectado.`);
       render();
       return true;
@@ -562,6 +626,44 @@
         H.state = 'off';
         H.err = err.message || 'error';
         setStatus(`No he podido conectar el pulsómetro (${err.message}). Prueba otra vez.`, 'error');
+      }
+      render();
+      return false;
+    }
+  }
+
+  async function setupPm(isRetry = false) {
+    // Si se elige el propio rodillo en la lista, no vale como potenciómetro.
+    if (T.device && P.device && P.device.id === T.device.id) {
+      P.manual = true;
+      P.device = null;
+      P.state = 'off';
+      P.err = 'es el rodillo';
+      setStatus('Has elegido el rodillo. Como potenciómetro elige tus pedales o tu biela (por ejemplo, ASSIOMA).', 'error');
+      render();
+      return false;
+    }
+    P.state = 'busy'; render();
+    try {
+      const server = await P.device.gatt.connect();
+      const svc = await server.getPrimaryService(CPS);
+      const ch = await svc.getCharacteristic(CP_MEASUREMENT);
+      P.crank = null;
+      ch.oncharacteristicvaluechanged = (e) => onPmPower(e.target.value);
+      await ch.startNotifications();
+      P.state = 'on';
+      P.err = '';
+      PM.known = !!PM.known && isRetry;
+      if (!isRetry) PM.offset = 0;
+      saveBtIds();
+      setStatus(`${P.device.name || 'Potenciómetro'} conectado. Sus vatios son ahora los de referencia.`);
+      render();
+      return true;
+    } catch (err) {
+      if (!isRetry) {
+        P.state = 'off';
+        P.err = err.message || 'error';
+        setStatus(`No he podido conectar el potenciómetro (${err.message}). Pedalea para despertarlo y prueba otra vez.`, 'error');
       }
       render();
       return false;
@@ -629,10 +731,12 @@
     if (!navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') return;
     try {
       const savedIds = (await store.get('ro_bt_ids')).ro_bt_ids || {};
+      if (savedIds.pm) { S.hasPm = true; render(); }
       const devices = await navigator.bluetooth.getDevices();
       for (const dev of devices) {
         if (savedIds.trainer && dev.id === savedIds.trainer) autoConnect(T, dev, setupTrainer);
         else if (savedIds.hrm && dev.id === savedIds.hrm) autoConnect(H, dev, setupHrm);
+        else if (savedIds.pm && dev.id === savedIds.pm) autoConnect(P, dev, setupPm);
       }
     } catch { /* sin permisos previos */ }
   }
@@ -679,6 +783,13 @@
   const connectHrm = (force) => connect(H, {
     filters: [{ services: ['heart_rate'] }]
   }, setupHrm, 'el pulsómetro', force === true);
+
+  // Potenciómetro: cualquier aparato con Cycling Power (pedales Favero Assioma, Garmin Rally,
+  // bielas Stages, 4iiii…). El rodillo también sale en la lista: setupPm lo rechaza.
+  const connectPm = (force) => { S.hasPm = true; return connect(P, {
+    filters: [{ services: [CPS] }],
+    optionalServices: [CPS]
+  }, setupPm, 'el potenciómetro', force === true); };
 
   function disconnectDevice(dev) {
     dev.manual = true;
@@ -891,9 +1002,9 @@
   // Pausa automática: a los 3 s sin pedalear la sesión se pausa; al volver a pedalear, sigue.
   // Solo con el rodillo ya visto en esta pestaña (sin datos no se sabe si pedaleas).
   function autoPause(now) {
-    const pedaling = T.state === 'on' && (S.cadence > 10 || S.power > 20);
+    const pedaling = (T.state === 'on' || P.state === 'on') && (S.cadence > 10 || S.power > 20);
     if (pedaling) V.lastPedal = now;
-    if (S.prefs.autoPause === false || !T.lastData) { S.autoPaused = false; return; }
+    if (S.prefs.autoPause === false || (!T.lastData && !P.lastData)) { S.autoPaused = false; return; }
     if (S.rec === 'recording' && now - V.lastPedal >= 3000) { pauseRec(true); render(); }
     else if (S.rec === 'paused' && S.autoPaused && pedaling) { startRec(now); render(); }
   }
@@ -1165,7 +1276,7 @@
   // El estado va en el título y para lectores de pantalla. Sin conectar, pulsar conecta.
   el.stChips = [];
   function statusChip(dev, label, ic, connectFn) {
-    const b = h('button', { type: 'button', class: 'st-dev', 'data-state': 'off', 'aria-label': label }, icon(ic), h('span', { class: 'st-dot' }));
+    const b = h('button', { type: 'button', class: 'st-dev', 'data-state': 'off', 'data-kind': dev === T ? 'trainer' : dev === H ? 'hr' : 'pm', 'aria-label': label }, icon(ic), h('span', { class: 'st-dot' }));
     b.addEventListener('click', () => (dev.state === 'off' && !dev.choosing ? connectFn() : toggleSheet(true, 'dev')));
     el.stChips.push({ b, dev, label });
     return b;
@@ -1175,7 +1286,7 @@
   el.menuBtn = rbtn('list', 'Más opciones: vuelta, ventana flotante, entreno, ruta…', () => toggleMenu(el.menuBtn));
   // v1.1: todo en la fila de los datos (si no cabe, baja entero a una segunda fila).
   const controls = h('div', { class: 'controls' },
-    h('div', { class: 'actions' }, statusChip(T, 'Rodillo', 'bike', connectTrainer), statusChip(H, 'Pulso', 'heartO', connectHrm), el.recBtn, el.finishBtn, rbtn('sliders', 'Ajustes', () => toggleSheet()), el.menuBtn,
+    h('div', { class: 'actions' }, statusChip(T, 'Rodillo', 'bike', connectTrainer), statusChip(H, 'Pulso', 'heartO', connectHrm), statusChip(P, 'Potenciómetro', 'bolt', connectPm), el.recBtn, el.finishBtn, rbtn('sliders', 'Ajustes', () => toggleSheet()), el.menuBtn,
       (el.closeBtn = rbtn('close', 'Cerrar GrinWatt (vuelve con su icono, arriba a la derecha)', () => closePanel()))),
     el.file
   );
@@ -1394,7 +1505,10 @@
   const panels = {
     dev: h('div', { class: 'tab-panel', role: 'tabpanel' },
       el.devBox,
-      h('p', { class: 'help' }, 'Si el rodillo no aparece al buscar, cierra Zwift o la app de Wahoo: pueden tenerlo ocupado. Las bandas Garmin tienen que ser con Bluetooth (HRM-Dual, HRM-Pro o similares).')),
+      h('p', { class: 'help' }, 'Si el rodillo no aparece al buscar, cierra Zwift o la app de Wahoo: pueden tenerlo ocupado. Las bandas Garmin tienen que ser con Bluetooth (HRM-Dual, HRM-Pro o similares).'),
+      row('Potenciómetro en modo ERG',
+        segmented([[true, 'Ajustar el rodillo'], [false, 'No ajustar']], () => S.prefs.powerMatch !== false, (v) => { S.prefs.powerMatch = v; C.wanted = null; }),
+        h('p', { class: 'help' }, 'Ajustar el rodillo: en los entrenos con ERG, GrinWatt corrige la resistencia para que tu potenciómetro (no el rodillo) marque los vatios del intervalo. Así entrenas con los mismos vatios que en la calle.'))),
     view: h('div', { class: 'tab-panel', role: 'tabpanel' },
       row('Tamaño', segmented([['s', 'Pequeño'], ['m', 'Mediano'], ['l', 'Grande']], () => S.prefs.size, (v) => { S.prefs.size = v; S.prefs.scale = SIZE_SCALES[v] || 1; }),
         h('p', { class: 'help' }, 'También puedes arrastrar desde la esquina inferior derecha del panel para ajustarlo a medida.')),
@@ -1466,7 +1580,15 @@
       let live = '';
       if (dev === T) {
         info = dev.state === 'on' ? (C.cp ? 'Lee potencia, cadencia y velocidad, y controla ERG inteligente y pendiente.' : 'Lee los datos, pero no acepta control ERG: actualiza su firmware en la app de Wahoo.') : 'Wahoo KICKR o cualquier rodillo con Bluetooth FTMS.';
-        if (dev.state === 'on') live = `${power3s()} W, ${Math.round(S.cadence)} rpm, ${comma(S.speed, 1)} km/h`;
+        if (dev.state === 'on') live = `${pmLive(Date.now()) ? trainer3s() : power3s()} W, ${Math.round(S.cadence)} rpm, ${comma(S.speed, 1)} km/h`;
+      } else if (dev === P) {
+        info = dev.state === 'on'
+          ? `Sus vatios son los de referencia: panel, grabación y Strava.${S.prefs.powerMatch !== false ? ' En ERG, el rodillo se ajusta para que el potenciómetro marque los vatios del entreno.' : ''}`
+          : 'Opcional. Pedales o biela con Bluetooth (Favero Assioma, Garmin Rally, Stages, 4iiii…). Si lo conectas, sus vatios mandan en el panel, la grabación y Strava.';
+        if (dev.state === 'on') {
+          const off = pmOffset(Date.now());
+          live = `${power3s()} W${Date.now() - T.lastData < 3000 ? ` · el rodillo mide ${trainer3s()} W` : ''}${off ? ` · ERG ${off > 0 ? '+' : '−'}${Math.abs(off)} W` : ''}`;
+        }
       } else {
         info = dev.state === 'on' ? 'Envía tu pulso por Bluetooth.' : 'Banda de pulso con Bluetooth.';
         if (dev.state === 'on') live = S.hr ? `${S.hr} ppm` : 'Esperando pulso…';
@@ -1484,7 +1606,7 @@
         live ? h('p', { class: 'dev-live' }, live) : null,
         actions.some(Boolean) ? h('div', { class: 'dev-actions' }, actions) : null);
     };
-    el.devBox.replaceChildren(card(T, 'bike', 'Rodillo', connectTrainer), card(H, 'heartO', 'Banda de pulso', connectHrm));
+    el.devBox.replaceChildren(card(T, 'bike', 'Rodillo', connectTrainer), card(H, 'heartO', 'Banda de pulso', connectHrm), card(P, 'bolt', 'Potenciómetro', connectPm));
   }
 
   const sheet = h('div', { class: 'sheet' },
@@ -1933,7 +2055,7 @@
     if (!seg.free && seg.from !== seg.to) meta.push(`rampa hasta ${Math.round(wattsOf(seg, seg.to))} W`);
     if (seg.cad) meta.push(`a ${seg.cad} rpm`);
     el.woMeta.textContent = meta.join(', ');
-    el.woRemain.textContent = fmtShort(seg.start + seg.dur - t);
+    el.woRemain.textContent = seg.inf ? '∞' : fmtShort(seg.start + seg.dur - t);
     const now = Date.now();
     const next = WO.segs[i + 1];
     workoutBox.classList.toggle('soon', S.rec === 'recording' && !!next && seg.start + seg.dur - t <= 5);
@@ -1941,7 +2063,10 @@
     el.woMsg.textContent = A.msg && now < A.msgUntil ? A.msg : '';
     if (S.rec !== 'recording' && t === 0) {
       el.woNext.textContent = 'Pulsa Grabar para empezar';
-      el.woLeft.textContent = `${fmtShort(WO.total)} en total`;
+      el.woLeft.textContent = seg.inf ? 'sin fin' : `${fmtShort(WO.total)} en total`;
+    } else if (seg.inf) {
+      el.woNext.textContent = 'Sin fin: para cuando quieras con Finalizar';
+      el.woLeft.textContent = `llevas ${fmtShort(t)}`;
     } else {
       el.woNext.textContent = next ? `Luego ${describe(next)} durante ${fmtShort(next.dur)}` : 'Último intervalo';
       el.woLeft.textContent = `faltan ${fmtShort(WO.total - t)}`;
@@ -1949,7 +2074,8 @@
   }
 
   function render() {
-    const tOn = T.state === 'on';
+    // Con el potenciómetro solo (sin rodillo) también se ven los vatios
+    const tOn = T.state === 'on' || P.state === 'on';
     const p3 = power3s();
     const z = zoneFor(p3);
     const hr = H.state === 'on' && S.hr > 0 ? String(S.hr) : '--';
@@ -1962,6 +2088,9 @@
     ro.classList.toggle('is-paused', S.rec === 'paused');
 
     el.power.textContent = tOn ? String(p3) : '—';
+    const lensT = pmLive(Date.now()) ? `Potencia del potenciómetro${P.device && P.device.name ? ` (${P.device.name})` : ''}, media de 3 s` : 'Potencia, media de 3 s';
+    if (powerBox.title !== lensT) powerBox.title = lensT;
+    ro.classList.toggle('pm-on', P.state === 'on');
     const ftpPct = Math.round((p3 / S.ftp) * 100);
     // Con el rodillo conectado pero parado no se muestra zona (si no, salía «Z1 · 0 % FTP»)
     const moving = tOn && (p3 > 0 || S.cadence > 0);
@@ -2024,10 +2153,13 @@
     if (el.calmRec.textContent !== el.recBtn.textContent) el.calmRec.textContent = el.recBtn.textContent;
     el.calmRec.className = el.recBtn.className;
     for (const c of el.stChips) {
-      const d = c.dev, isT = d === T;
+      const d = c.dev;
       const st = d.state === 'on' ? 'on' : (d.state === 'busy' || d.choosing || d.auto) ? 'busy' : 'off';
       c.b.dataset.state = st;
-      const t = st === 'on' ? `${(d.device && d.device.name) || c.label}: conectado. Pulsa para ver sus ajustes.` : st === 'busy' ? (isT ? 'Buscando rodillo…' : 'Buscando pulso…') : (isT ? 'Conectar rodillo' : 'Conectar pulso');
+      // El potenciómetro solo sale en la barra si lo tienes (lo has conectado alguna vez)
+      if (d === P) c.b.hidden = st === 'off' && !S.hasPm;
+      const what = d === T ? 'rodillo' : d === H ? 'pulso' : 'potenciómetro';
+      const t = st === 'on' ? `${(d.device && d.device.name) || c.label}: conectado${d === P ? ', da los vatios de referencia' : ''}. Pulsa para ver sus ajustes.` : st === 'busy' ? `Buscando ${what}…` : `Conectar ${what}`;
       if (c.b.title !== t) { c.b.title = t; c.b.setAttribute('aria-label', t); }
     }
     renderGuide();
@@ -2051,7 +2183,7 @@
         el.cWoT.num.textContent = seg.free ? 'Libre' : String(target);
         el.cWoT.num.style.color = seg.free ? '' : zoneFor(target).color;
         el.cWoT.unit.textContent = seg.free ? '' : 'W';
-        el.cWoL.num.textContent = fmtShort(seg.start + seg.dur - t);
+        el.cWoL.num.textContent = seg.inf ? '∞' : fmtShort(seg.start + seg.dur - t);
       }
     }
     if (R.ele) {
@@ -3176,7 +3308,7 @@
   function presetSegs(list) {
     return list.map((s) => (s[1] === 'F'
       ? { dur: s[0], from: 0, to: 0, abs: false, free: true, cad: null }
-      : { dur: s[0], from: s[1], to: s[2] !== undefined ? s[2] : s[1], abs: false, free: false, cad: s[3] || null }));
+      : { dur: s[0], from: s[1], to: s[2] !== undefined && s[2] !== null ? s[2] : s[1], abs: false, free: false, cad: s[3] || null, inf: s[4] === 'inf' || undefined }));
   }
 
   function miniProfile(segs) {
@@ -3218,7 +3350,7 @@
     saveWorkout();
     ensureAudio();
     closeSummary();
-    setStatus(`Entreno cargado: ${name} (${fmtShort(WO.total)}).`);
+    setStatus(`Entreno cargado: ${name}${WO.segs.some((x) => x.inf) ? '' : ` (${fmtShort(WO.total)})`}.`);
   }
 
   async function openLibrary() {
@@ -3242,7 +3374,7 @@
       const card = h('button', { type: 'button', class: 'lib-card', title: w.desc || w.name },
         h('span', { class: 'lib-name' }, w.name),
         miniProfile(w.segs),
-        h('span', { class: 'lib-meta' }, h('b', {}, fmtShort(total)), h('span', {}, w.segs.every((x) => x.free) ? 'libre' : `${workoutTSS(w.segs, S.ftp)} TSS`), h('span', { class: 'lib-src' }, w.src)));
+        h('span', { class: 'lib-meta' }, h('b', {}, w.segs.some((x) => x.inf) ? 'Sin fin' : fmtShort(total)), h('span', {}, w.segs.every((x) => x.free) ? 'libre' : w.segs.some((x) => x.inf) ? `${workoutTSS(w.segs, S.ftp) * 2} TSS/h` : `${workoutTSS(w.segs, S.ftp)} TSS`), h('span', { class: 'lib-src' }, w.src)));
       card.addEventListener('click', () => useWorkout(w.name, w.segs, w.events));
       if (!w.mine) return card;
       const del = h('button', { type: 'button', class: 'mini-btn lib-del', title: 'Quitar de Mis entrenos', 'aria-label': 'Quitar de Mis entrenos' }, icon('close'));
@@ -3764,7 +3896,7 @@
     PHYS.v = v;
   }
   function updateSpeed(now) {
-    if (now - T.lastData > 3000) { T.speed = 0; PHYS.v = 0; PHYS.at = now; S.speed = 0; return; }
+    if (now - Math.max(T.lastData, P.state === 'on' ? P.lastData : 0) > 3000) { T.speed = 0; PHYS.v = 0; PHYS.at = now; S.speed = 0; return; }
     physicsStep(now);
     S.speed = S.prefs.speedModel === 'trainer' ? T.speed : PHYS.v * 3.6;
   }
@@ -3777,7 +3909,10 @@
     const now = Date.now();
     lastTickAt = now;
     updateRoute();
-    if (now - T.lastData > 3000) { S.power = 0; S.cadence = 0; S.powerBuf = []; }
+    if (now - Math.max(T.lastData, P.state === 'on' ? P.lastData : 0) > 3000) { S.power = 0; S.cadence = 0; S.powerBuf = []; }
+    // Si el potenciómetro deja de enviar, la cadencia vuelve a ser la del rodillo
+    if (P.cadAt && now - P.cadAt > 3000 && now - T.cadAt > 3000) S.cadence = 0;
+    updatePowerMatch(now);
     updateSpeed(now);
     if (now - H.lastData > 5000) S.hr = 0;
     autoPause(now);
@@ -3810,7 +3945,11 @@
         if (WO.segs && !WO.done) {
           WO.elapsed += 1;
           for (const ev of WO.events) if (ev.t === WO.elapsed) showWoMsg(ev.msg);
-          if (WO.elapsed >= WO.total) workoutDone();
+          if (WO.elapsed >= WO.total) {
+            // Entreno sin fin: el último bloque se alarga otra media hora en vez de acabar
+            const last = WO.segs[WO.segs.length - 1];
+            if (last.inf) { last.dur += 1800; WO.total += 1800; renderProfile(); } else workoutDone();
+          }
         }
       }
       if (now - S.lastSave > 15000) { saveSession(); saveRoute(); }
@@ -3971,10 +4110,38 @@
       gFoot({ label: 'Siguiente: conectar el rodillo', onclick: () => goGuide('connect'), back: () => goGuide('profile'), link: ['Ahora no', () => goGuide('connect')] }));
   }
 
-  // 2 · Conectar: rodillo y pulsómetro, con su estado bien claro
+  // 2 · Conectar: rodillo, pulsómetro y potenciómetro, con su estado bien claro
+  // Textos de cada aparato en la guía
+  const G_DEV = {
+    T: {
+      fn: () => connectTrainer, ic: 'bike', title: 'Rodillo inteligente', kind: 'Rodillo', sub: 'Potencia, cadencia, velocidad y ERG',
+      pick: 'tu rodillo', other: 'Usar otro rodillo', find: 'Buscar rodillo', last: 'Es el de la última vez. Pedalea un poco para despertarlo.',
+      off: 'Enciéndelo y pedalea unos segundos para despertarlo. Después pulsa «Buscar rodillo».',
+      notFound: 'Si no sale en la lista, pedalea para despertarlo y cierra Zwift o la app del fabricante.',
+      errT: 'No hemos podido conectar tu rodillo',
+      tips: ['Pedalea unos segundos: muchos rodillos se duermen.', 'Cierra Zwift o la app de Wahoo: pueden tenerlo ocupado.', 'Comprueba que el Bluetooth del ordenador está activado.']
+    },
+    H: {
+      fn: () => connectHrm, ic: 'heartO', title: 'Pulsómetro', kind: 'Banda de pulso', sub: 'Banda de pulso por Bluetooth', optional: true,
+      pick: 'tu banda', other: 'Usar otra banda', find: 'Buscar pulsómetro', last: 'Es la de la última vez. Póntela para que empiece a emitir.',
+      off: 'Póntelo y humedece los electrodos para que empiece a emitir.',
+      notFound: 'Si no sale en la lista, humedece los electrodos y póntela: así empieza a emitir.',
+      errT: 'No hemos podido conectar tu pulsómetro',
+      tips: ['Póntela y humedece los electrodos.', 'Cierra otras apps que la usen (Zwift, Garmin…).', 'Comprueba que el Bluetooth del ordenador está activado.']
+    },
+    P: {
+      fn: () => connectPm, ic: 'bolt', title: 'Potenciómetro', kind: 'Potenciómetro', sub: 'Pedales o biela: vatios más precisos', optional: true,
+      pick: 'tus pedales o tu biela (no el rodillo)', other: 'Usar otro potenciómetro', find: 'Buscar potenciómetro', last: 'Es el de la última vez. Pedalea un poco para despertarlo.',
+      off: '¿Tienes pedales o biela con potenciómetro (Favero Assioma, Garmin Rally, Stages…)? Si lo conectas, sus vatios mandan y en ERG el rodillo se ajusta a ellos. Pedalea para despertarlo.',
+      notFound: 'Si no sale en la lista, pedalea unos segundos para despertarlo y cierra otras apps que lo usen.',
+      errT: 'No hemos podido conectar tu potenciómetro',
+      tips: ['Pedalea unos segundos: los pedales se duermen al no moverse.', 'Cierra otras apps que lo usen (Zwift, Garmin Connect, la app de Favero…).', 'Comprueba que el Bluetooth del ordenador está activado.']
+    }
+  };
   function gDev(dev) {
     const isT = dev === T;
-    const connectFn = isT ? connectTrainer : connectHrm;
+    const tx = G_DEV[dev === T ? 'T' : dev === H ? 'H' : 'P'];
+    const connectFn = tx.fn();
     const name = dev.device && dev.device.name;
     let st, cls = '', body;
     if (dev.state === 'on') {
@@ -3984,41 +4151,38 @@
       body = [live, h('div', { class: 'g-acts' }, gBtn('Cambiar', () => { disconnectDevice(dev); connectFn(true); }, 'secondary'))];
     } else if (dev.choosing) {
       st = gState('Buscando…', 'warn'); cls = 'warn';
-      body = [h('div', { class: 'g-hint' }, icon('arrowUL', 'ic g-arrow'), h('span', {}, `Chrome ha abierto una ventana arriba a la izquierda. Elige ${isT ? 'tu rodillo' : 'tu banda'} en la lista y pulsa «Vincular».`)),
-        h('p', { class: 'g-help' }, isT ? 'Si no sale en la lista, pedalea para despertarlo y cierra Zwift o la app del fabricante.' : 'Si no sale en la lista, humedece los electrodos y póntela: así empieza a emitir.')];
+      body = [h('div', { class: 'g-hint' }, icon('arrowUL', 'ic g-arrow'), h('span', {}, `Chrome ha abierto una ventana arriba a la izquierda. Elige ${tx.pick} en la lista y pulsa «Vincular».`)),
+        h('p', { class: 'g-help' }, tx.notFound)];
     } else if (dev.state === 'busy') {
       st = gState(dev.auto ? 'Reconectando…' : 'Conectando…', 'warn'); cls = 'warn';
       body = [h('p', { class: 'g-help' }, 'Un momento…')];
     } else if (dev.auto) {
       st = gState('Reconectando…', 'warn');
-      body = [h('p', { class: 'g-help' }, isT ? 'Es el de la última vez. Pedalea un poco para despertarlo.' : 'Es la de la última vez. Póntela para que empiece a emitir.'),
-        h('div', { class: 'g-acts' }, gBtn(isT ? 'Usar otro rodillo' : 'Usar otra banda', () => connectFn(true), 'secondary'))];
+      body = [h('p', { class: 'g-help' }, tx.last),
+        h('div', { class: 'g-acts' }, gBtn(tx.other, () => connectFn(true), 'secondary'))];
     } else if (dev.err) {
       st = gState('No conectado', 'err'); cls = 'err';
-      const tips = isT
-        ? ['Pedalea unos segundos: muchos rodillos se duermen.', 'Cierra Zwift o la app de Wahoo: pueden tenerlo ocupado.', 'Comprueba que el Bluetooth del ordenador está activado.']
-        : ['Póntela y humedece los electrodos.', 'Cierra otras apps que la usen (Zwift, Garmin…).', 'Comprueba que el Bluetooth del ordenador está activado.'];
-      body = [h('b', { class: 'g-errt' }, isT ? 'No hemos podido conectar tu rodillo' : 'No hemos podido conectar tu pulsómetro'),
-        h('ol', { class: 'g-checks' }, tips.map((t, i) => h('li', {}, h('span', {}, String(i + 1)), h('span', {}, t)))),
+      body = [h('b', { class: 'g-errt' }, tx.errT),
+        h('ol', { class: 'g-checks' }, tx.tips.map((t, i) => h('li', {}, h('span', {}, String(i + 1)), h('span', {}, t)))),
         gBtn('Reintentar', () => connectFn(), isT ? 'primary block' : 'secondary block')];
     } else {
       st = gState('Sin conectar');
-      body = [h('p', { class: 'g-help' }, isT ? 'Enciéndelo y pedalea unos segundos para despertarlo. Después pulsa «Buscar rodillo».' : 'Póntelo y humedece los electrodos para que empiece a emitir.'),
-        gBtn(isT ? 'Buscar rodillo' : 'Buscar pulsómetro', () => connectFn(), isT ? 'primary block' : 'secondary block')];
+      body = [h('p', { class: 'g-help' }, tx.off),
+        gBtn(tx.find, () => connectFn(), isT ? 'primary block' : 'secondary block')];
     }
     return h('div', { class: `g-box g-dev ${cls}` },
       h('div', { class: 'g-dev-top' },
-        h('span', { class: 'g-ic' }, icon(isT ? 'bike' : 'heartO')),
+        h('span', { class: 'g-ic' }, icon(tx.ic)),
         h('span', { class: 'g-dev-name' },
-          h('span', { class: 'g-label' }, h('b', {}, dev.state === 'on' && name ? name : isT ? 'Rodillo inteligente' : 'Pulsómetro'), isT ? null : gTag('Opcional')),
-          h('span', { class: 'g-small' }, dev.state === 'on' ? (isT ? 'Rodillo' : 'Banda de pulso') : isT ? 'Potencia, cadencia, velocidad y ERG' : 'Banda de pulso por Bluetooth')),
+          h('span', { class: 'g-label' }, h('b', {}, dev.state === 'on' && name ? name : tx.title), tx.optional ? gTag('Opcional') : null),
+          h('span', { class: 'g-small' }, dev.state === 'on' ? tx.kind : tx.sub)),
         st),
       ...body);
   }
   function gConnect() {
     const tOn = T.state === 'on', hOn = H.state === 'on';
     let title = 'Conecta tu rodillo';
-    let sub = 'GrinWatt necesita el rodillo para leer tus vatios y controlar la resistencia. El pulsómetro es opcional.';
+    let sub = 'GrinWatt necesita el rodillo para leer tus vatios y controlar la resistencia. El pulsómetro y el potenciómetro son opcionales.';
     if (tOn && hOn) { title = 'Todo listo'; sub = 'Rodillo y pulsómetro conectados.'; }
     else if (tOn) { title = '¡Rodillo conectado!'; sub = 'Ya leemos tus vatios. Si quieres ver el pulso, conecta también el pulsómetro.'; }
     else if (T.auto || H.auto) { title = 'Hola de nuevo'; sub = 'Estamos conectando los aparatos de la última vez. Pedalea un poco para despertar el rodillo.'; }
@@ -4026,7 +4190,7 @@
     const note = tOn ? (hOn ? null : 'Puedes conectar el pulsómetro más tarde desde Ajustes.')
       : T.auto ? 'Cuando el rodillo conecte pasamos solos al siguiente paso.' : 'Conecta el rodillo para continuar.';
     return gCard(2, title, sub,
-      h('div', { class: 'g-stack' }, gDev(T), gDev(H)),
+      h('div', { class: 'g-stack' }, gDev(T), gDev(H), gDev(P)),
       gFoot({ label: 'Continuar', onclick: () => goGuide('mode'), disabled: !tOn, back: () => goGuide(G.first ? 'accounts' : 'profile'), note,
         link: tOn ? null : ['Seguir sin rodillo', () => goGuide('mode')] }));
   }
@@ -4069,7 +4233,8 @@
     const cats = LIB_CATS.filter(([id]) => id === 'todos' || id === 'mios' || (globalThis.RO_PRESETS || []).some((p) => p.cat === id));
     const list = items.map((w) => {
       const total = w.segs.reduce((a, x) => a + x.dur, 0);
-      const meta = `${fmtDurHuman(total)}${w.segs.every((x) => x.free) ? ' · libre' : ` · ${workoutTSS(w.segs, S.ftp)} TSS`}`;
+      const inf = w.segs.some((x) => x.inf);
+      const meta = inf ? `Sin fin · ${workoutTSS(w.segs, S.ftp) * 2} TSS por hora` : `${fmtDurHuman(total)}${w.segs.every((x) => x.free) ? ' · libre' : ` · ${workoutTSS(w.segs, S.ftp)} TSS`}`;
       return gPickRow(w.name, meta, miniProfile(w.segs), !!G.woPick && G.woPick.name === w.name, () => { G.woPick = w; renderGuide(true, true); });
     });
     return gCard(4, G.rt ? 'Elige el entreno' : 'Elige un entreno', `${G.rt ? '1 de 2 · Después eliges la ruta. ' : ''}Calculado con tu FTP de ${S.ftp} W.`,
@@ -4118,7 +4283,7 @@
   // vivo se actualizan sin rehacerla. keepScroll conserva el desplazamiento al elegir de una lista.
   function guideSig() {
     const d = (x) => `${x.state}${x.choosing ? 'c' : ''}${x.auto ? 'a' : ''}${x.err ? 'e' : ''}${x.device ? x.device.name : ''}`;
-    return [G.step, d(T), d(H), STV.connected, STV.athlete, G.strava].join('|');
+    return [G.step, d(T), d(H), d(P), STV.connected, STV.athlete, G.strava].join('|');
   }
   function renderGuide(force = false, keepScroll = false) {
     if (guide.hidden) return;
@@ -4149,7 +4314,8 @@
       }
     }
     for (const [node, dev] of G.live) {
-      const t = dev === T ? `${power3s()} W · ${Math.round(S.cadence)} rpm · ${comma(S.speed, 1)} km/h` : (S.hr ? `${S.hr} ppm` : 'Esperando pulso…');
+      const t = dev === T ? `${pmLive(Date.now()) ? trainer3s() : power3s()} W · ${Math.round(S.cadence)} rpm · ${comma(S.speed, 1)} km/h`
+        : dev === P ? `${power3s()} W · sus vatios mandan` : (S.hr ? `${S.hr} ppm` : 'Esperando pulso…');
       if (node.textContent !== t) node.textContent = t;
     }
   }
@@ -4368,9 +4534,9 @@
     alive,
     toggle,
     _internals: {
-      S, T, H, C, WO, R, V, A, SUM, STV, LIB, openLibrary, openRouteLibrary, workoutTSS, uploadToStrava, parseGPX, loadRouteText, computeStats, openSummary, openHistory, fitnessSeries, parseIndoorBikeData, parseCyclingPower, parseZWO, parseErgMrc, loadWorkoutText,
+      S, T, H, P, PM, C, WO, R, V, A, SUM, STV, LIB, openLibrary, openRouteLibrary, workoutTSS, uploadToStrava, parseGPX, loadRouteText, computeStats, openSummary, openHistory, fitnessSeries, parseIndoorBikeData, parseCyclingPower, parseZWO, parseErgMrc, loadWorkoutText,
       onIndoorBikeData, onCyclingPower, onHeartRate, onCpResponse, buildFIT, tick, render, applyPrefs, savePrefs, PHYS, physicsStep, VOICE, LIVE, liveRecords, loadLivePrior, renderShareCanvas, shareImage, speak,
-      usePresetRoute, useWorkout, presetSegs, autoPause, prevInterval, skipInterval, spanishVoices, testVoice, buildRouteLibrary, buildLibrary, G, openGuide, closeGuide, goGuide, openMenu, closeMenu, buildSummary, setPlatform
+      usePresetRoute, useWorkout, presetSegs, autoPause, prevInterval, skipInterval, spanishVoices, testVoice, buildRouteLibrary, buildLibrary, G, openGuide, closeGuide, goGuide, openMenu, closeMenu, buildSummary, setPlatform, onPmPower, updatePowerMatch, pmOffset, updateErg, connectPm, renderDevices, toggleSheet
     }
   };
   init();
