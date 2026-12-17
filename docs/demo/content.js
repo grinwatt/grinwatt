@@ -10,6 +10,7 @@
 // v1.2: potenciómetro externo opcional (pedales o biela por Bluetooth): sus vatios mandan en el panel,
 //        la grabación y Strava, y en ERG el rodillo se ajusta para que el potenciómetro marque el objetivo.
 //        Sin ratón (barra de una línea) no hay X: es a propósito, igual que sin Pausar ni Menú.
+//        Entreno «Z2 sin fin»: un solo bloque en zona 2 que se alarga solo hasta que pulsas Finalizar.
 // v1.1.1: botón X para cerrar el panel, con un aviso de cómo volver a abrirlo.
 // v1.1: solo aparece al pulsar el icono de la extensión; pausa automática al dejar de pedalear
 //        (y opción de pausar el vídeo); rodillo, pulso y botones en la fila de los datos; entreno
@@ -2054,7 +2055,7 @@
     if (!seg.free && seg.from !== seg.to) meta.push(`rampa hasta ${Math.round(wattsOf(seg, seg.to))} W`);
     if (seg.cad) meta.push(`a ${seg.cad} rpm`);
     el.woMeta.textContent = meta.join(', ');
-    el.woRemain.textContent = fmtShort(seg.start + seg.dur - t);
+    el.woRemain.textContent = seg.inf ? '∞' : fmtShort(seg.start + seg.dur - t);
     const now = Date.now();
     const next = WO.segs[i + 1];
     workoutBox.classList.toggle('soon', S.rec === 'recording' && !!next && seg.start + seg.dur - t <= 5);
@@ -2062,7 +2063,10 @@
     el.woMsg.textContent = A.msg && now < A.msgUntil ? A.msg : '';
     if (S.rec !== 'recording' && t === 0) {
       el.woNext.textContent = 'Pulsa Grabar para empezar';
-      el.woLeft.textContent = `${fmtShort(WO.total)} en total`;
+      el.woLeft.textContent = seg.inf ? 'sin fin' : `${fmtShort(WO.total)} en total`;
+    } else if (seg.inf) {
+      el.woNext.textContent = 'Sin fin: para cuando quieras con Finalizar';
+      el.woLeft.textContent = `llevas ${fmtShort(t)}`;
     } else {
       el.woNext.textContent = next ? `Luego ${describe(next)} durante ${fmtShort(next.dur)}` : 'Último intervalo';
       el.woLeft.textContent = `faltan ${fmtShort(WO.total - t)}`;
@@ -2179,7 +2183,7 @@
         el.cWoT.num.textContent = seg.free ? 'Libre' : String(target);
         el.cWoT.num.style.color = seg.free ? '' : zoneFor(target).color;
         el.cWoT.unit.textContent = seg.free ? '' : 'W';
-        el.cWoL.num.textContent = fmtShort(seg.start + seg.dur - t);
+        el.cWoL.num.textContent = seg.inf ? '∞' : fmtShort(seg.start + seg.dur - t);
       }
     }
     if (R.ele) {
@@ -3304,7 +3308,7 @@
   function presetSegs(list) {
     return list.map((s) => (s[1] === 'F'
       ? { dur: s[0], from: 0, to: 0, abs: false, free: true, cad: null }
-      : { dur: s[0], from: s[1], to: s[2] !== undefined ? s[2] : s[1], abs: false, free: false, cad: s[3] || null }));
+      : { dur: s[0], from: s[1], to: s[2] !== undefined && s[2] !== null ? s[2] : s[1], abs: false, free: false, cad: s[3] || null, inf: s[4] === 'inf' || undefined }));
   }
 
   function miniProfile(segs) {
@@ -3346,7 +3350,7 @@
     saveWorkout();
     ensureAudio();
     closeSummary();
-    setStatus(`Entreno cargado: ${name} (${fmtShort(WO.total)}).`);
+    setStatus(`Entreno cargado: ${name}${WO.segs.some((x) => x.inf) ? '' : ` (${fmtShort(WO.total)})`}.`);
   }
 
   async function openLibrary() {
@@ -3370,7 +3374,7 @@
       const card = h('button', { type: 'button', class: 'lib-card', title: w.desc || w.name },
         h('span', { class: 'lib-name' }, w.name),
         miniProfile(w.segs),
-        h('span', { class: 'lib-meta' }, h('b', {}, fmtShort(total)), h('span', {}, w.segs.every((x) => x.free) ? 'libre' : `${workoutTSS(w.segs, S.ftp)} TSS`), h('span', { class: 'lib-src' }, w.src)));
+        h('span', { class: 'lib-meta' }, h('b', {}, w.segs.some((x) => x.inf) ? 'Sin fin' : fmtShort(total)), h('span', {}, w.segs.every((x) => x.free) ? 'libre' : w.segs.some((x) => x.inf) ? `${workoutTSS(w.segs, S.ftp) * 2} TSS/h` : `${workoutTSS(w.segs, S.ftp)} TSS`), h('span', { class: 'lib-src' }, w.src)));
       card.addEventListener('click', () => useWorkout(w.name, w.segs, w.events));
       if (!w.mine) return card;
       const del = h('button', { type: 'button', class: 'mini-btn lib-del', title: 'Quitar de Mis entrenos', 'aria-label': 'Quitar de Mis entrenos' }, icon('close'));
@@ -3941,7 +3945,11 @@
         if (WO.segs && !WO.done) {
           WO.elapsed += 1;
           for (const ev of WO.events) if (ev.t === WO.elapsed) showWoMsg(ev.msg);
-          if (WO.elapsed >= WO.total) workoutDone();
+          if (WO.elapsed >= WO.total) {
+            // Entreno sin fin: el último bloque se alarga otra media hora en vez de acabar
+            const last = WO.segs[WO.segs.length - 1];
+            if (last.inf) { last.dur += 1800; WO.total += 1800; renderProfile(); } else workoutDone();
+          }
         }
       }
       if (now - S.lastSave > 15000) { saveSession(); saveRoute(); }
@@ -4225,7 +4233,8 @@
     const cats = LIB_CATS.filter(([id]) => id === 'todos' || id === 'mios' || (globalThis.RO_PRESETS || []).some((p) => p.cat === id));
     const list = items.map((w) => {
       const total = w.segs.reduce((a, x) => a + x.dur, 0);
-      const meta = `${fmtDurHuman(total)}${w.segs.every((x) => x.free) ? ' · libre' : ` · ${workoutTSS(w.segs, S.ftp)} TSS`}`;
+      const inf = w.segs.some((x) => x.inf);
+      const meta = inf ? `Sin fin · ${workoutTSS(w.segs, S.ftp) * 2} TSS por hora` : `${fmtDurHuman(total)}${w.segs.every((x) => x.free) ? ' · libre' : ` · ${workoutTSS(w.segs, S.ftp)} TSS`}`;
       return gPickRow(w.name, meta, miniProfile(w.segs), !!G.woPick && G.woPick.name === w.name, () => { G.woPick = w; renderGuide(true, true); });
     });
     return gCard(4, G.rt ? 'Elige el entreno' : 'Elige un entreno', `${G.rt ? '1 de 2 · Después eliges la ruta. ' : ''}Calculado con tu FTP de ${S.ftp} W.`,

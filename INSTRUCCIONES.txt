@@ -88,6 +88,8 @@ vatios del rodillo hasta que vuelva.
 
 Con un entreno: − y + (más fácil o más duro, de 5 en 5 %), la flecha para
 volver al intervalo anterior y «Saltar intervalo».
+«Z2 sin fin» (en Entrenos › Rodaje) es un solo bloque en zona 2 que no se
+acaba: paras cuando quieras con «Finalizar».
 Con una ruta: «Dureza» (50, 75 o 100 % de la pendiente real).
 También puedes arrastrar a YouTube un archivo .gpx (ruta) o .zwo (entreno).
 
