@@ -75,8 +75,7 @@ los botones bajan a una segunda fila):
   y qué datos se ven.
 - El botón de la lista («Más»): elegir o cambiar entreno y ruta, cargar un
   archivo, marcar una vuelta, ventana flotante, historial y la guía.
-- La X: cierra GrinWatt. También está, más pequeña, en la barra de una
-  línea (sin ratón). Para volver a abrirlo, pulsa su icono arriba a
+- La X: cierra GrinWatt. Para volver a abrirlo, pulsa su icono arriba a
   la derecha (si no lo ves, está dentro de la pieza de puzle; mejor fíjalo
   con la chincheta).
 

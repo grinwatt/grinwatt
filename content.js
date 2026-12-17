@@ -9,7 +9,7 @@
 // natural y circuito «Sonrisa».
 // v1.2: potenciómetro externo opcional (pedales o biela por Bluetooth): sus vatios mandan en el panel,
 //        la grabación y Strava, y en ERG el rodillo se ajusta para que el potenciómetro marque el objetivo.
-//        La X de cerrar se ve también en la barra de una línea (sin ratón).
+//        Sin ratón (barra de una línea) no hay X: es a propósito, igual que sin Pausar ni Menú.
 // v1.1.1: botón X para cerrar el panel, con un aviso de cómo volver a abrirlo.
 // v1.1: solo aparece al pulsar el icono de la extensión; pausa automática al dejar de pedalear
 //        (y opción de pausar el vídeo); rodillo, pulso y botones en la fila de los datos; entreno
@@ -1293,8 +1293,6 @@
   el.calmRec = h('button', { class: 'btn rec', onclick: onRecClick }, 'Grabar');
   el.calmMenu = lbtn('list', 'Menú', 'Abrir el menú', () => { onMouseMove(); requestAnimationFrame(() => toggleMenu(el.menuBtn)); });
   const calmActs = h('div', { class: 'calm-actions' }, el.calmRec, el.calmMenu);
-  // v1.2: la X de cerrar también se ve en la barra de una línea (sin ratón), pequeña y al final.
-  el.calmClose = h('button', { type: 'button', class: 'calm-close', title: 'Cerrar GrinWatt', 'aria-label': 'Cerrar GrinWatt', onclick: () => closePanel() }, icon('close'));
 
   // Bloque del entreno
   el.woName = marquee(h('span', { class: 'wo-name' }));
@@ -1677,7 +1675,7 @@
   const resizeHandle = h('div', { class: 'ro-resize', title: 'Arrastra para cambiar el tamaño' });
   const ro = h('div', { class: 'ro layout-bar' },
     el.head,
-    h('div', { class: 'main' }, h('div', { class: 'brand' }, logoSvg(false)), powerBox, cellsBox, calmBox, el.calmClose, controls),
+    h('div', { class: 'main' }, h('div', { class: 'brand' }, logoSvg(false)), powerBox, cellsBox, calmBox, controls),
     workoutBox,
     routeBox,
     el.status,
